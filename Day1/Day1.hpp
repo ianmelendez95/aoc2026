@@ -1,5 +1,5 @@
 #pragma once
 
-namespace mathfunctions {
+namespace day1 {
     double sqrt(double x);
 }

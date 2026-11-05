@@ -22,7 +22,7 @@ namespace {
     }
 }
 
-namespace mathfunctions {
+namespace day1 {
     double sqrt(double x) {
         return mysqrt(x);
     }

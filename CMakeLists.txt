@@ -5,24 +5,24 @@ project(aoc-2025)
 add_executable(aoc)
 target_sources(aoc
     PRIVATE
-        Main/Main.cpp
+        main/main.cpp
 )
 
-add_library(Day1)
-target_sources(Day1
+add_library(day1)
+target_sources(day1
     PRIVATE
-        Day1/Day1.cpp
+        day1/day1.cpp
     
     PUBLIC
         FILE_SET HEADERS
         BASE_DIRS
-            Day1
+            day1
         FILES
-            Day1/Day1.hpp
+            day1/day1.hpp
 )
 
 target_link_libraries(aoc
     PRIVATE
-        Day1
+        day1
 )
 
