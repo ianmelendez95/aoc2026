@@ -21,4 +21,8 @@ target_sources(Day1
             Day1/Day1.hpp
 )
 
+target_link_libraries(aoc
+    PRIVATE
+        Day1
+)
 
