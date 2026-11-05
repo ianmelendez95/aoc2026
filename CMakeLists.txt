@@ -8,6 +8,11 @@ target_sources(aoc
         main/main.cpp
 )
 
+target_link_libraries(aoc
+    PRIVATE
+        day1
+)
+
 add_library(day1)
 target_sources(day1
     PRIVATE
@@ -19,10 +24,5 @@ target_sources(day1
             day1
         FILES
             day1/day1.hpp
-)
-
-target_link_libraries(aoc
-    PRIVATE
-        day1
 )
 
