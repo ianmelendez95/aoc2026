@@ -17,6 +17,4 @@ if(TUTORIAL_BUILD_UTILITIES)
   add_subdirectory(Tutorial)
 endif()
 
-add_subdirectory(Tutorial)
-
 add_subdirectory(MathFunctions)
