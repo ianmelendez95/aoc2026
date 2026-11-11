@@ -3,27 +3,14 @@ cmake_minimum_required(VERSION 3.23)
 
 # TODO1: Implement MacroAppend
 macro(MacroAppend ListVar Value)
-    # message("[Macro] ListVar is: ${ListVar}")
-    # message("[Macro] Last    is: ${Value}")
     set(${ListVar} "${${ListVar}};${Value}")
 endmacro()
 
 # TODO2: Call MacroAppend, then return the value from FuncAppend
 function(FuncAppend ListVar Value)
-    # message("[Func]  ListVar is: ${ListVar}")
-    # message("[Func]  Last    is: ${Value}")
     MacroAppend(${ListVar} ${Value})
     set(${ListVar} "${${ListVar}}" PARENT_SCOPE)
 endfunction()
-
-set(MyList "Hello")
-set(World "World")
-# MacroAppend(MyList "World")
-# FuncAppend(MyList "World")
-# set(MyList "${MyList};World")
-set(MyList "${MyList};World")
-message("Result: ${MyList}")
-# set(SKIP_TESTS true)
 
 # Testing for the above, final expected value is "Alpha;Beta;Gamma;Delta"
 if(SKIP_TESTS)
