@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
 
 ./build.sh
-cd .build
+cd build
 ./aoc
