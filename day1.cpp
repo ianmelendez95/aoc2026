@@ -9,10 +9,8 @@
 
 using count_pair_t = std::pair<uint32_t, uint32_t>;
 
-static const std::string input_path("day1/full.txt");
-
 int main() {
-  std::ifstream file_stream(input_path);
+  std::ifstream file_stream("day1/full.txt");
 
   std::unordered_map<uint32_t, uint32_t> count_map{};
   uint32_t                               next_number{};
