@@ -4,7 +4,11 @@ project(aoc-2026)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_EXPORT_COMPILE_COMMANDS true)
-set(CMAKE_CXX_COMPILER /opt/homebrew/Cellar/llvm/23.1.6/bin/clang++)
+if(CMAKE_SYSTEM_NAME MATCHES "Darwin")
+  set(CMAKE_CXX_COMPILER /opt/homebrew/Cellar/llvm/23.1.6/bin/clang++)
+else()
+  set(CMAKE_CXX_COMPILER clang++)
+endif()
 
 add_executable(aoc)
 target_sources(aoc
