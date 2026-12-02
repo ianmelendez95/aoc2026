@@ -1,7 +1,8 @@
 #include <algorithm>
 #include <fstream>
+#include <functional>
 #include <iostream>
-#include <tuple>
+#include <numeric>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -9,11 +10,6 @@
 using count_pair_t = std::pair<uint32_t, uint32_t>;
 
 static const std::string input_path("day1/full.txt");
-
-void print_most_common_array(const std::array<uint16_t, 3> &arr) {
-  std::cout << "[" << arr.at(0) << ", " << arr.at(1) << ", " << arr.at(2)
-            << "]";
-}
 
 int main() {
   std::ifstream file_stream(input_path);
@@ -38,9 +34,13 @@ int main() {
       }
   );
 
-  uint32_t result = std::get<0>(count_pairs.at(0))
-                    * std::get<0>(count_pairs.at(1))
-                    * std::get<0>(count_pairs.at(2));
+  uint32_t result = std::transform_reduce(
+      count_pairs.begin(),
+      count_pairs.begin() + 3,
+      1U,
+      std::multiplies<uint32_t>(),
+      [](count_pair_t p) { return std::get<0>(p); }
+  );
 
   std::cout << "Result: " << result << std::endl;
 }
