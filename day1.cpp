@@ -28,8 +28,8 @@ int main() {
   std::ranges::sort(
       count_pairs.begin(),
       count_pairs.end(),
-      [](uint32_t count1, uint32_t count2) -> bool { return count1 < count2; },
-      [](count_pair_t count) { return std::get<1>(count); }
+      std::ranges::less(),
+      [](count_pair_t count) { return count.second; }
   );
 
   uint32_t result = std::transform_reduce(
@@ -37,7 +37,7 @@ int main() {
       count_pairs.begin() + 3,
       1U,
       std::multiplies<>(),
-      [](count_pair_t count) { return std::get<0>(count); }
+      [](count_pair_t count) { return count.first; }
   );
 
   std::cout << "Result: " << result << std::endl;
