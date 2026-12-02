@@ -12,7 +12,26 @@
 
 using integer = int64_t;
 
-integer c2integer(char in_char) {
+char i2c(integer in_integer) {
+  switch (in_integer) {
+  case 0:
+    return 'r';
+  case 1:
+    return 'o';
+  case 2:
+    return 'y';
+  case 3:
+    return 'g';
+  case 4:
+    return 'b';
+  case 5:
+    return 'v';
+  default:
+    throw std::runtime_error(std::format("Unrecognized val: {}", in_integer));
+  }
+}
+
+integer c2i(char in_char) {
   switch (in_char) {
   case 'r':
     return 0;
@@ -35,17 +54,36 @@ int main() {
   // std::ifstream file_stream("day2/short.txt");
   std::ifstream file_stream("day2/full.txt");
 
-  char prev_char{'r'};
-  char cur_char{};
+  std::array<integer, 6> val_counts{};
 
-  integer prev_val{c2integer(prev_char)};
-  integer cur_val{};
+  char next_char{};
+  while (file_stream >> next_char) {
+    ++val_counts.at(c2i(next_char));
+  }
+
+  // integer prev_val{char2integer('r')}; // start at 'r'
+  integer cur_val{c2i('r')};
   integer steps{};
+  while (true) {
+    integer next_val{-1};
 
-  while (file_stream >> cur_char) {
-    cur_val = c2integer(cur_char);
+    for (integer jump = 6; jump > 0; jump--) {
+      integer next_candidate = (cur_val + jump) % 6;
+      if (val_counts.at(next_candidate) == 0) {
+        continue;
+      }
 
-    integer diff = cur_val - prev_val;
+      --val_counts.at(next_candidate);
+      next_val = next_candidate;
+      break;
+    }
+
+    if (next_val == -1) {
+      // no counts left, so we're done
+      break;
+    }
+
+    integer diff = next_val - cur_val;
     integer this_steps{};
     if (diff > 0) {
       this_steps += diff;
@@ -56,17 +94,15 @@ int main() {
     steps += this_steps;
 
     // std::cout << std::format(
-    //     "{}({}) - {}({}) = {} => {}",
-    //     prev_char,
-    //     prev_val,
-    //     cur_char,
-    //     cur_val,
+    //     "{} -> {}: diff={} this_steps={} steps={}",
+    //     i2c(cur_val),
+    //     i2c(next_val),
     //     diff,
-    //     this_steps
+    //     this_steps,
+    //     steps
     // ) << std::endl;
 
-    prev_char = cur_char;
-    prev_val  = cur_val;
+    cur_val = next_val;
   }
 
   std::cout << std::endl << "Result: " << steps << std::endl;
