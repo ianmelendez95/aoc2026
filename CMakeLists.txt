@@ -10,9 +10,12 @@ else()
   set(CMAKE_CXX_COMPILER clang++)
 endif()
 
-add_executable(aoc)
-target_sources(aoc
+add_executable(day1)
+target_sources(day1
     PUBLIC
-        day1/day1.cpp
+        day1.cpp
 )
+set_target_properties(day1 PROPERTIES RUNTIME_OUTPUT_DIRECTORY day1)
+
+file(COPY day1/short.txt DESTINATION day1/short.txt)
 
