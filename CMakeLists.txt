@@ -22,6 +22,15 @@ target_sources(day1
 )
 set_target_properties(day1 PROPERTIES RUNTIME_OUTPUT_DIRECTORY day1)
 
+add_executable(day2)
+target_sources(day2
+    PUBLIC
+        day2.cpp
+)
+set_target_properties(day2 PROPERTIES RUNTIME_OUTPUT_DIRECTORY day2)
+
 file(COPY day1/short.txt DESTINATION day1/short.txt)
-file(COPY day1/full.txt DESTINATION day1/full.txt)
+file(COPY day1/full.txt  DESTINATION day1/full.txt)
+file(COPY day2/short.txt DESTINATION day2/short.txt)
+# file(COPY day2/full.txt  DESTINATION day2/full.txt)
 
