@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <cstdint>
 #include <fstream>
 #include <functional>
 #include <iostream>
@@ -24,20 +25,19 @@ int main() {
 
   std::vector<count_pair_t> count_pairs(count_map.begin(), count_map.end());
 
-  std::sort(
+  std::ranges::sort(
       count_pairs.begin(),
       count_pairs.end(),
-      [](count_pair_t c1, count_pair_t c2) -> bool {
-        return std::get<1>(c1) < std::get<1>(c2);
-      }
+      [](uint32_t count1, uint32_t count2) -> bool { return count1 < count2; },
+      [](count_pair_t count) { return std::get<1>(count); }
   );
 
   uint32_t result = std::transform_reduce(
       count_pairs.begin(),
       count_pairs.begin() + 3,
       1U,
-      std::multiplies<uint32_t>(),
-      [](count_pair_t p) { return std::get<0>(p); }
+      std::multiplies<>(),
+      [](count_pair_t count) { return std::get<0>(count); }
   );
 
   std::cout << "Result: " << result << std::endl;

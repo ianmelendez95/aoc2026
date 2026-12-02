@@ -9,6 +9,7 @@ if(CMAKE_SYSTEM_NAME MATCHES "Darwin")
 else()
   set(CMAKE_CXX_COMPILER clang++)
 endif()
+set(CMAKE_CXX_CLANG_TIDY clang-tidy)
 
 add_executable(day1)
 target_sources(day1
