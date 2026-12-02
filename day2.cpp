@@ -61,7 +61,6 @@ int main() {
     ++val_counts.at(c2i(next_char));
   }
 
-  // integer prev_val{char2integer('r')}; // start at 'r'
   integer cur_val{c2i('r')};
   integer steps{};
   while (true) {
@@ -92,6 +91,7 @@ int main() {
     }
 
     steps += this_steps;
+    cur_val = next_val;
 
     // std::cout << std::format(
     //     "{} -> {}: diff={} this_steps={} steps={}",
@@ -101,8 +101,6 @@ int main() {
     //     this_steps,
     //     steps
     // ) << std::endl;
-
-    cur_val = next_val;
   }
 
   std::cout << std::endl << "Result: " << steps << std::endl;
