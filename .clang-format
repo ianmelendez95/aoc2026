@@ -1,0 +1,20 @@
+BasedOnStyle: LLVM
+ColumnLimit: 80
+# AlignArrayOfStructures: Left
+AlignConsecutiveAssignments: Consecutive
+AlignConsecutiveDeclarations: Consecutive
+AlignOperands: Align
+AlignTrailingComments: 
+  Kind: Always
+BreakBeforeBinaryOperators: NonAssignment
+BreakBeforeTemplateCloser: true
+BreakAfterOpenBracketFunction: true
+BreakBeforeCloseBracketFunction: true
+BreakAfterOpenBracketBracedList: true
+BreakBeforeCloseBracketBracedList: true
+PackArguments:
+  BinPack: OnePerLine
+PackParameters: 
+  BinPack: UseBreakAfter
+  BreakAfter: 2
+ReflowComments: IndentOnly

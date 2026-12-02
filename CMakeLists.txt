@@ -18,4 +18,5 @@ target_sources(day1
 set_target_properties(day1 PROPERTIES RUNTIME_OUTPUT_DIRECTORY day1)
 
 file(COPY day1/short.txt DESTINATION day1/short.txt)
+file(COPY day1/full.txt DESTINATION day1/full.txt)
 
