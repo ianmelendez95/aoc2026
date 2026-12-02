@@ -16,11 +16,7 @@ int main() {
   std::unordered_map<uint32_t, uint32_t> count_map{};
   uint32_t                               next_number{};
   while (file_stream >> next_number) {
-    if (count_map.contains(next_number)) {
-      count_map.at(next_number)++;
-    } else {
-      count_map.emplace(next_number, 1U);
-    }
+    ++count_map[next_number];
   }
 
   std::vector<count_pair_t> count_pairs(count_map.begin(), count_map.end());
