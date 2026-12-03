@@ -23,10 +23,7 @@ struct HashCoord {
   }
 };
 
-int main() {
-  // std::ifstream file_stream("day3/short.txt");
-  std::ifstream file_stream("day3/full.txt");
-
+std::vector<coord_t> read_tree_coords(std::ifstream &file_stream) {
   std::vector<coord_t> tree_coords;
 
   int                    line_idx{};
@@ -44,6 +41,10 @@ int main() {
     line_idx++;
   }
 
+  return std::move(tree_coords);
+}
+
+int count_upright_squares(const std::vector<coord_t> &tree_coords) {
   int x_max = tree_coords.back().first;
   int y_max = tree_coords.back().second;
 
@@ -89,6 +90,16 @@ int main() {
       }
     }
   }
+
+  return squares;
+}
+
+int main() {
+  std::ifstream file_stream("day3/short.txt");
+  // std::ifstream file_stream("day3/full.txt");
+
+  std::vector<coord_t> tree_coords = read_tree_coords(file_stream);
+  int                  squares     = count_upright_squares(tree_coords);
 
   std::cout << std::endl << "Result: " << squares << std::endl;
 }
