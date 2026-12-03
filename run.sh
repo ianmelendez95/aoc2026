@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 
+DAY="${1}"
+
 ./build.sh
-cd build
-./aoc
+./build/${DAY}/${DAY}

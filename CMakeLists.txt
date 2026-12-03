@@ -34,3 +34,10 @@ file(COPY day1/full.txt  DESTINATION day1/full.txt)
 file(COPY day2/short.txt DESTINATION day2/short.txt)
 # file(COPY day2/full.txt  DESTINATION day2/full.txt)
 
+add_executable(day3)
+target_sources(day3
+    PUBLIC
+        day3.cpp
+)
+set_target_properties(day3 PROPERTIES RUNTIME_OUTPUT_DIRECTORY day3)
+
