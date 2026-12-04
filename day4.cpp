@@ -18,7 +18,6 @@ find_pattern(std::string_view code, size_t pattern_size) {
     // we check each position in the code corresponding to this pattern slot
     for (size_t code_idx{pattern_idx}; code_idx < code.size();
          code_idx += pattern_size) {
-      // std::println("Checking index: p_i={} c_i={}", pattern_idx, code_idx);
 
       if (code.at(code_idx) == '?') {
         // always valid, and we can fill with whatever, so keep going
@@ -32,7 +31,6 @@ find_pattern(std::string_view code, size_t pattern_size) {
 
       if (pattern.at(pattern_idx) == '?') {
         // we haven't picked a letter for this slot yet, so just put this one
-        // std::println(
         pattern.at(pattern_idx) = code.at(code_idx);
         continue;
       }
@@ -53,11 +51,8 @@ size_t min_instr(const std::string_view code) {
     std::optional<std::string> pattern = find_pattern(code, pattern_size);
 
     if (pattern) {
-      // std::println("Found working pattern!: {}", *pattern);
       return pattern->size();
     }
-
-    // std::println("No pattern for length: {}", pattern_size);
   }
 
   throw std::invalid_argument(std::format("No pattern for code: {}", code));
