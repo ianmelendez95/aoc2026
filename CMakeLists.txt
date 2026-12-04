@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.23)
 
 project(aoc-2026)
 
-set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD 26)
 set(CMAKE_EXPORT_COMPILE_COMMANDS true)
 if(CMAKE_SYSTEM_NAME MATCHES "Darwin")
   message("Detected MacOS, using homebrew clang toolchain")
@@ -42,3 +42,9 @@ target_sources(day3
 )
 set_target_properties(day3 PROPERTIES RUNTIME_OUTPUT_DIRECTORY day3)
 
+add_executable(day4)
+target_sources(day4
+    PUBLIC
+        day4.cpp
+)
+set_target_properties(day4 PROPERTIES RUNTIME_OUTPUT_DIRECTORY day4)
