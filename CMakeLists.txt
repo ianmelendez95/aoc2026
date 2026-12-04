@@ -15,24 +15,25 @@ else()
   set(CMAKE_CXX_CLANG_TIDY clang-tidy)
 endif()
 
-add_executable(day1)
-target_sources(day1
-    PUBLIC
-        day1.cpp
-)
-set_target_properties(day1 PROPERTIES RUNTIME_OUTPUT_DIRECTORY day1)
+# add_executable(day1)
+# target_sources(day1
+#     PUBLIC
+#         day1.cpp
+# )
+# set_target_properties(day1 PROPERTIES RUNTIME_OUTPUT_DIRECTORY day1)
 
-add_executable(day2)
-target_sources(day2
-    PUBLIC
-        day2.cpp
-)
-set_target_properties(day2 PROPERTIES RUNTIME_OUTPUT_DIRECTORY day2)
+# file(COPY day1/short.txt DESTINATION day1/short.txt)
+# file(COPY day1/full.txt  DESTINATION day1/full.txt)
 
-file(COPY day1/short.txt DESTINATION day1/short.txt)
-file(COPY day1/full.txt  DESTINATION day1/full.txt)
-file(COPY day2/short.txt DESTINATION day2/short.txt)
-# file(COPY day2/full.txt  DESTINATION day2/full.txt)
+# add_executable(day2)
+# target_sources(day2
+#     PUBLIC
+#         day2.cpp
+# )
+# set_target_properties(day2 PROPERTIES RUNTIME_OUTPUT_DIRECTORY day2)
+
+# file(COPY day2/short.txt DESTINATION day2/short.txt)
+# # file(COPY day2/full.txt  DESTINATION day2/full.txt)
 
 add_executable(day3)
 target_sources(day3
