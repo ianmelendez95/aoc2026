@@ -1,27 +1,11 @@
-#include <algorithm>
-#include <cstdint>
-#include <deque>
 #include <fstream>
-#include <functional>
 #include <iostream>
-#include <numeric>
 #include <optional>
-#include <print>
-#include <ranges>
 #include <stdexcept>
 #include <string>
 #include <string_view>
-#include <system_error>
-#include <unordered_map>
-#include <unordered_set>
-#include <utility>
-#include <vector>
 
 namespace {
-
-using std::deque;
-using std::string_view;
-using std::vector;
 
 std::optional<std::string>
 find_pattern(std::string_view code, size_t pattern_size) {
