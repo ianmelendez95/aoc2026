@@ -23,55 +23,6 @@ using std::deque;
 using std::string_view;
 using std::vector;
 
-std::vector<char> choose_indexes(
-    const std::vector<char> &choices, const std::vector<size_t> &indexes
-) {
-  std::vector<char> result(indexes.size(), choices.at(0));
-
-  for (size_t index_i{}; index_i < indexes.size(); index_i++) {
-    result.at(index_i) = choices.at(indexes.at(index_i));
-  }
-
-  return result;
-}
-
-bool incr_indexes(vector<size_t> &cur_idxs, size_t size) {
-  for (auto &index_it : std::views::reverse(cur_idxs)) {
-    if (++index_it < size) {
-      return true;
-    }
-
-    // need to carry, so reset and continue the loop up
-    index_it = 0;
-  }
-
-  return false; // idxs will be zeroed out
-}
-
-vector<char> uniq_chars(string_view code) {
-  vector<char> chars{};
-  for (auto c : code) {
-    if (c != '?') {
-      chars.push_back(c);
-    }
-  }
-
-  return chars;
-}
-
-bool check_instr_match(std::string_view code, std::span<char> instr) {
-  size_t instr_idx{};
-  for (size_t code_idx{}; code_idx < code.size(); code_idx++) {
-    if (code.at(code_idx) != '?' && code.at(code_idx) != instr.at(instr_idx)) {
-      return false;
-    }
-
-    instr_idx = (instr_idx + 1) % instr.size();
-  }
-
-  return true;
-}
-
 std::optional<std::string>
 find_pattern(std::string_view code, size_t pattern_size) {
   std::string pattern(pattern_size, '?');
@@ -98,24 +49,12 @@ find_pattern(std::string_view code, size_t pattern_size) {
       if (pattern.at(pattern_idx) == '?') {
         // we haven't picked a letter for this slot yet, so just put this one
         // std::println(
-        //     "Encountered first letter: p_i={} c_i={} l={}",
-        //     pattern_idx,
-        //     code_idx,
-        //     code.at(code_idx)
-        // );
         pattern.at(pattern_idx) = code.at(code_idx);
         continue;
       }
 
       // is not a wildcard '?' and we already need a different letter here,
       // so can't use this pattern size
-      // std::println(
-      //     "Encountered second letter: p='{}' p_i={} c_i={} l={}",
-      //     pattern,
-      //     pattern_idx,
-      //     code_idx,
-      //     code.at(code_idx)
-      // );
       return {};
     }
   }
@@ -124,13 +63,13 @@ find_pattern(std::string_view code, size_t pattern_size) {
 }
 
 size_t min_instr(const std::string_view code) {
-  std::println("Checking code: {}", code);
+  // std::println("Checking code: {}", code);
 
   for (size_t pattern_size{1}; pattern_size <= code.size(); pattern_size++) {
     std::optional<std::string> pattern = find_pattern(code, pattern_size);
 
     if (pattern) {
-      std::println("Found working pattern!: {}", *pattern);
+      // std::println("Found working pattern!: {}", *pattern);
       return pattern->size();
     }
 
@@ -143,8 +82,6 @@ size_t min_instr(const std::string_view code) {
 
 int main(int argc, char **argv) {
   try {
-    // std::println("Pattern: {}", *find_pattern("rgbrgbrgbr", 3)); return 1;
-
     // std::ifstream file_stream("day4/short.txt");
     if (argc < 1) {
       return 1;
@@ -152,7 +89,7 @@ int main(int argc, char **argv) {
 
     // std::ifstream file_stream("day4/short.txt");
     std::string file_name = std::format("day4/{}.txt", argv[1]); // NOLINT
-    std::println("Reading file: {}", file_name);
+    // std::println("Reading file: {}", file_name);
     std::ifstream file_stream(file_name);
 
     std::string line{};
