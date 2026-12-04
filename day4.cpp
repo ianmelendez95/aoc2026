@@ -156,10 +156,12 @@ int main(int argc, char **argv) {
     std::ifstream file_stream(file_name);
 
     std::string line{};
-    size_t      total{};
+    std::string code{};
     while (std::getline(file_stream, line)) {
-      total += min_instr(line);
+      code += line;
     }
+
+    size_t total = min_instr(code);
 
     std::cout << std::endl << "Result: " << total << std::endl;
   } catch (std::runtime_error e) {
