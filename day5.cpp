@@ -69,7 +69,6 @@ std::vector<Instr> read_instrs(std::ifstream &in_stream) {
 
   std::array<char, 512> read_buf{};
   while (!in_stream.eof()) {
-
     in_stream.ignore(1); // ignore the open bracket
 
     const int instr1 = in_stream.peek();
