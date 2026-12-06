@@ -8,8 +8,8 @@
             "name": "Launch",
             "type": "lldb",
             "request": "launch",
-            "program": "${workspaceRoot}/build/day4/day4",
-            "args": [],
+            "program": "${workspaceRoot}/build/day5/day5",
+            "args": ["short"],
             "cwd": "${workspaceRoot}",
         }
     ]
