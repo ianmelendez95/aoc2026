@@ -15,7 +15,8 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
-#include <unordered_set>
+#include <unordered_map>
+// #include <unordered_set>
 #include <vector>
 
 namespace {
@@ -173,7 +174,14 @@ public:
     pos++;
   }
 
-  bool try_character(char c) { return !eof() && m_input.at(pos) == c; }
+  bool try_character(char c) {
+    if (eof() || m_input.at(pos) != c) {
+      return false;
+    }
+
+    pos++;
+    return true;
+  }
 
   constexpr char pop() {
     if (eof()) {
