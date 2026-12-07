@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <cassert>
 #include <cctype>
 #include <charconv>
 #include <filesystem>
@@ -227,6 +228,80 @@ graph parse_graph(Parser &parser) {
   return graph;
 }
 
+struct CornerPath {
+  int                     corner;
+  std::unordered_set<int> visited;
+  std::unordered_set<int> next;
+};
+
+using paths = std::vector<CornerPath>;
+
+int check_visiting_middle(paths corner_paths, graph graph) {
+  // check to see if they will all visit a common node (this will be the middle)
+  for (int next : corner_paths.at(0).next) {
+    {
+      for (auto path : corner_paths) {
+        if (!path.next.contains(next)) {
+          // a path doesn't have this next, so keep looking at the nexts
+          goto continue_next;
+        }
+      }
+
+      // all of the paths have this 'next', so this is the middle!
+      return next;
+    }
+
+  continue_next:
+  }
+
+  return -1;
+}
+
+int find_middle(graph graph) {
+  // find the corners
+  std::vector<CornerPath> corner_paths{};
+  corner_paths.reserve(4);
+  for (auto node : graph) {
+    if (node.second.size() == 2) {
+      corner_paths.push_back({
+          .corner  = node.first,
+          .visited = {node.first},
+          .next    = {node.second},
+      });
+    }
+  }
+  assert(corner_paths.size() == 4);
+
+  while (true) {
+    int maybe_middle = check_visiting_middle(corner_paths, graph);
+    if (maybe_middle != -1) {
+      return maybe_middle;
+    }
+
+    // keep visiting
+    for (auto &path : corner_paths) {
+      std::unordered_set<int> new_next{};
+
+      for (int next : path.next) {
+        for (int next_node : graph.at(next)) {
+          if (!path.visited.contains(next_node)) {
+            path.visited.insert(next_node);
+            new_next.insert(next_node);
+          }
+        }
+      }
+
+      path.next = new_next;
+
+      std::println("{} => {}", path.corner, path.next);
+    }
+
+    std::println("----");
+  }
+
+  return -1;
+}
+
 } // namespace
 
 int main(int argc, char **argv) {
@@ -234,11 +309,12 @@ int main(int argc, char **argv) {
     Parser      parser{read_input(argc, argv)};
     const graph graph = parse_graph(parser);
 
-    for (auto node : graph) {
-      std::println("{}=>{}", node.first, node.second);
-    }
+    // for (auto node : graph) {
+    //   std::println("{}=>{}", node.first, node.second);
+    // }
 
-    std::cout << std::endl << "Result: " << "idk" << std::endl;
+    int middle = find_middle(graph);
+    std::cout << std::endl << "Result: " << middle << std::endl;
   } catch (std::runtime_error e) {
     std::cerr << e.what() << std::endl;
     return 1;
