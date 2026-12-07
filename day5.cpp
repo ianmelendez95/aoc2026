@@ -369,6 +369,7 @@ inline int run_instr(int cur_value, const Instr &instr) {
   }
   }
 }
+
 } // namespace
 
 namespace std {
@@ -395,6 +396,40 @@ template <> struct formatter<Instr, char> {
 
 } // namespace std
 
+namespace {
+void try_instrs(const std::vector<Instr> &instrs) {
+  for (int i0 = 0; i0 <= instrs.size(); i0++) {
+    for (int i1 = 0; i1 <= instrs.size(); i1++) {
+      for (int i2 = 0; i2 <= instrs.size(); i2++) {
+        int value{};
+        if (i0 > 0) {
+          Instr instr0 = instrs.at(i0 - 1);
+          std::print(" {}={}>", value, instr0);
+          value = run_instr(value, instr0);
+          std::print("{}", value);
+        }
+
+        if (i1 > 0) {
+          Instr instr1 = instrs.at(i1 - 1);
+          std::print(" {}={}>", value, instr1);
+          value = run_instr(value, instr1);
+          std::print("{}", value);
+        }
+
+        if (i2 > 0) {
+          Instr instr2 = instrs.at(i2 - 1);
+          std::print(" {}={}>", value, instr2);
+          value = run_instr(value, instr2);
+          std::print("{}", value);
+        }
+
+        std::println(" ==> {}", value);
+      }
+    }
+  }
+}
+} // namespace
+
 int main(int argc, char **argv) {
   try {
     Parser parser{read_input(argc, argv)};
@@ -403,12 +438,14 @@ int main(int argc, char **argv) {
 
     std::println("Instructions: {}", instrs);
 
-    int value{};
-    for (auto instr : instrs) {
-      int new_val = run_instr(value, instr);
-      std::println("{}({}) => {}", instr, value, new_val);
-      value = new_val;
-    }
+    // int value{};
+    // for (auto instr : instrs) {
+    //   int new_val = run_instr(value, instr);
+    //   std::println("{}({}) => {}", instr, value, new_val);
+    //   value = new_val;
+    // }
+
+    try_instrs(instrs);
 
     // size_t total = min_instr(code);
 
