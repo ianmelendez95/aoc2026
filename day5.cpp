@@ -399,39 +399,22 @@ template <> struct formatter<Instr, char> {
 } // namespace std
 
 namespace {
-int try_instrs(const std::vector<Instr> &instrs) {
-  std::unordered_set<int> vals{};
-  for (int i0 = 0; i0 <= instrs.size(); i0++) {
-    for (int i1 = 0; i1 <= instrs.size(); i1++) {
-      for (int i2 = 0; i2 <= instrs.size(); i2++) {
-        int value{};
-        if (i0 > 0) {
-          Instr instr0 = instrs.at(i0 - 1);
-          std::print(" {}={}>", value, instr0);
-          value = run_instr(value, instr0);
-          std::print("{}", value);
-        }
+using visited_vals = std::unordered_set<int>;
 
-        if (i1 > 0) {
-          Instr instr1 = instrs.at(i1 - 1);
-          std::print(" {}={}>", value, instr1);
-          value = run_instr(value, instr1);
-          std::print("{}", value);
-        }
-
-        if (i2 > 0) {
-          Instr instr2 = instrs.at(i2 - 1);
-          std::print(" {}={}>", value, instr2);
-          value = run_instr(value, instr2);
-          std::print("{}", value);
-        }
-
-        std::println(" ==> {}", value);
-        vals.insert(value);
-      }
+void try_instrs(
+    int                       value,
+    const std::vector<Instr> &instrs,
+    visited_vals             &vals
+) {
+  for (auto instr : instrs) {
+    const int next_value = run_instr(value, instr);
+    if (next_value > 9999 || vals.contains(next_value)) {
+      continue;
     }
+
+    vals.insert(next_value);
+    try_instrs(next_value, instrs, vals);
   }
-  return std::accumulate(vals.begin(), vals.end(), 0);
 }
 } // namespace
 
@@ -443,18 +426,12 @@ int main(int argc, char **argv) {
 
     std::println("Instructions: {}", instrs);
 
-    // int value{};
-    // for (auto instr : instrs) {
-    //   int new_val = run_instr(value, instr);
-    //   std::println("{}({}) => {}", instr, value, new_val);
-    //   value = new_val;
-    // }
+    visited_vals vals{};
+    vals.insert(0);
+    try_instrs(0, instrs, vals);
+    int result = std::accumulate(vals.begin(), vals.end(), 0);
 
-    // try_instrs(instrs);
-
-    // size_t total = min_instr(code);
-
-    std::cout << std::endl << "Result: " << try_instrs(instrs) << std::endl;
+    std::cout << std::endl << "Result: " << result << std::endl;
   } catch (std::runtime_error e) {
     std::cerr << e.what() << std::endl;
     return 1;
