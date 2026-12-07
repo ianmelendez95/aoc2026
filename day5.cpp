@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cctype>
 #include <charconv>
 #include <filesystem>
@@ -8,6 +9,7 @@
 #include <memory>
 #include <optional>
 #include <print>
+#include <ranges>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -299,6 +301,74 @@ std::vector<Instr> read_instrs(Parser &parser) {
   return results;
 }
 
+using digit_stack = std::vector<int>;
+
+inline digit_stack int_to_digit_stack(int value, int base = 10) {
+  digit_stack digit_stack{};
+  digit_stack.reserve(10);
+
+  int div   = value / base;
+  int digit = value % base;
+  for (; div > 0; digit = div % base, div = div / base) {
+    digit_stack.emplace_back(digit);
+  }
+
+  digit_stack.emplace_back(digit);
+
+  return digit_stack;
+}
+
+inline int digit_stack_to_int(const digit_stack &stack) {
+  int result = 0;
+  for (auto digit : std::ranges::reverse_view(stack)) {
+    result = (result * 10) + digit;
+  }
+  return result;
+}
+
+inline int run_rep(
+    int cur_value,
+    int find_digit,
+    int replace_digit
+) {
+  int result = 0;
+
+  digit_stack digits = int_to_digit_stack(cur_value);
+  for (auto &digit : digits) {
+    if (digit == find_digit) {
+      digit = replace_digit;
+    }
+  }
+
+  return digit_stack_to_int(digits);
+}
+
+inline int to_oct(int cur_value) {
+  return digit_stack_to_int(int_to_digit_stack(cur_value, 8));
+}
+
+inline int run_instr(int cur_value, const Instr &instr) {
+  switch (instr.type) {
+  case InstrType::App: {
+    return (cur_value * 10) + instr.value;
+  };
+  case InstrType::Mul: {
+    return cur_value * instr.value;
+  }
+  case InstrType::Div: {
+    return cur_value / instr.value;
+  }
+  case InstrType::Rep: {
+    return run_rep(cur_value, instr.value, instr.valueTo);
+  }
+  case InstrType::Oct: {
+    return to_oct(cur_value);
+  }
+  case InstrType::Bsp: {
+    return cur_value / 10;
+  }
+  }
+}
 } // namespace
 
 namespace std {
@@ -322,6 +392,7 @@ template <> struct formatter<Instr, char> {
     return std::ranges::copy(instr2str(instr), ctx.out()).out;
   }
 };
+
 } // namespace std
 
 int main(int argc, char **argv) {
@@ -331,6 +402,13 @@ int main(int argc, char **argv) {
     std::vector<Instr> instrs = read_instrs(parser);
 
     std::println("Instructions: {}", instrs);
+
+    int value{};
+    for (auto instr : instrs) {
+      int new_val = run_instr(value, instr);
+      std::println("{}({}) => {}", instr, value, new_val);
+      value = new_val;
+    }
 
     // size_t total = min_instr(code);
 
