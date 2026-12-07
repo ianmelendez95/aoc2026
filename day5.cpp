@@ -1,8 +1,10 @@
 #include <cctype>
 #include <charconv>
+#include <filesystem>
 #include <format>
 #include <fstream>
 #include <iostream>
+#include <iterator>
 #include <memory>
 #include <optional>
 #include <print>
@@ -13,19 +15,31 @@
 #include <vector>
 
 namespace {
-std::ifstream open_input(int argc, char **argv) {
-  // std::ifstream file_stream("day4/short.txt");
+std::string read_file(const std::string &file_path) {
+  const auto f_size = std::filesystem::file_size(file_path);
+
+  std::ifstream f_stream{file_path, std::ios_base::binary};
+  std::string   str(f_size, '\0');
+
+  f_stream.read(str.data(), static_cast<std::streamsize>(f_size));
+
+  return str;
+}
+
+std::string input_file(int argc, char **argv) {
   if (argc < 1) {
     throw std::runtime_error("Missing arg");
   }
 
-  // std::ifstream file_stream("day4/short.txt");
-  std::string file_name = std::format("day5/{}.txt", argv[1]); // NOLINT
+  return std::format("day5/{}.txt", argv[1]); // NOLINT
+}
 
-  // std::println("Reading file: {}", file_name);
-  std::ifstream file_stream(file_name);
+std::ifstream open_input(int argc, char **argv) {
+  return std::ifstream(input_file(argc, argv));
+}
 
-  return file_stream;
+std::string read_input(int argc, char **argv) {
+  return read_file(input_file(argc, argv));
 }
 
 enum class InstrType {
@@ -71,71 +85,99 @@ constexpr bool is_digit(char c) { return static_cast<bool>(std::isdigit(c)); }
 
 class Parser {
 public:
-  Parser(std::string &&input) : m_input(std::move(input)) {}
+  explicit Parser(std::string &&input) : m_input(std::move(input)) {}
 
-  bool eof() { return pos == m_input.length(); }
+  bool eof() { return pos >= m_input.length(); }
 
   int integer() {
-    if (!is_digit(m_input.at(pos))) {
+    if (eof() || !is_digit(m_input.at(pos))) {
       throw parse_error("Expected integer: pos={}");
     }
 
-    size_t end_i = pos;
-    for (size_t end_i = pos; end_i < m_input.length(); end_i++) {
-      if (!is_digit(m_input.at(pos))) {
+    size_t end_i{pos};
+    for (; end_i < m_input.length(); end_i++) {
+      if (!is_digit(m_input.at(end_i))) {
         break;
       }
     }
 
-    const auto start_it = std::next(m_input.begin(), static_cast<long>(pos));
-    int        value{};
+    int value{};
 
-    auto [ptr, ec] = std::from_chars(
-        std::to_address(std::next(m_input.begin(), static_cast<long>(pos))),
-        std::to_address(m_input.end()),
-        value
-    );
+    // TODO: use from_chars to 'consume' all digits
+    auto [ptr, ec] =
+        std::from_chars(&m_input.at(pos), &m_input.at(end_i), value);
 
     if (ec != std::errc{}) {
       throw parse_error("Couldn't parse integer");
     }
 
+    pos = end_i;
+
     return value;
   }
 
-  std::optional<char> digit() {
-    const auto next = peek();
-    if (next && static_cast<bool>(std::isdigit(*next))) {
-      return pop();
+  void string(std::string_view str) {
+    if (eof() || !try_string(str)) {
+      throw parse_error(std::format("Expected string '{}'", str));
     }
-
-    return {};
   }
 
-  std::optional<char> character(char c) {
-    if (peek() != c) {
+  bool try_string(std::string_view str) {
+    if (eof()) {
+      return false;
+    }
+
+    size_t end_i{pos};
+    for (size_t str_i{}; str_i < str.size(); str_i++) {
+      if (end_i >= m_input.size() || str.at(str_i) != m_input.at(end_i)) {
+        // exhausted input, or next char doesn't match
+        return false;
+      }
+
+      end_i++;
+    }
+
+    pos = end_i;
+
+    return true;
+  }
+
+  constexpr void character(char c) {
+    if (eof() || m_input.at(pos) != c) {
+      throw parse_error(std::format("Expected char '{}'", c));
+    }
+
+    pos++;
+  }
+
+  bool try_character(char c) { return !eof() && m_input.at(pos) == c; }
+
+  constexpr char pop() {
+    if (eof()) {
+      throw parse_error("Expected character");
+    }
+
+    const char result = m_input.at(pos);
+    pos++;
+    return result;
+  }
+
+  std::optional<char> try_pop() {
+    if (eof()) {
       return {};
     }
 
-    return pop();
+    const char result = m_input.at(pos);
+    pos++;
+    return result;
   }
 
-  std::optional<char> pop() {
-    if (pos < m_input.size()) {
-      const char result = m_input.at(pos);
-      skip(1);
-      return result;
+  char peek() {
+    if (eof()) {
+      throw parse_error("EOF, expected char");
     }
 
-    return {};
-  }
-
-  std::optional<char> peek() {
-    if (pos < m_input.size()) {
-      return m_input.at(pos);
-    }
-
-    return {};
+    return m_input.at(pos);
   }
 
   void skip(size_t n) {
@@ -149,8 +191,10 @@ public:
   }
 
   std::runtime_error parse_error(std::string_view msg) {
-    return std::runtime_error(std::format("Parse error: pos={} {}", pos, msg));
+    return std::runtime_error(std::format("Parse error, pos={}: {}", pos, msg));
   }
+
+  explicit operator bool() { return !eof(); }
 
 private:
   size_t pos = 0;
@@ -158,173 +202,85 @@ private:
   std::string m_input;
 };
 
-std::optional<Instr> read_instr(Parser &parser) {
-  const std::optional<char> l_brace = parser.pop();
+Instr read_instr_body(Parser &parser) {
+  switch (parser.peek()) {
+  case '*': {
+    parser.pop();
+    int value = parser.integer();
+    return Instr{
+        .type  = InstrType::Mul,
+        .value = value,
+    };
+    break;
+  }
+  case '/': {
+    parser.pop();
+    int value = parser.integer();
+    return Instr{
+        .type  = InstrType::Div,
+        .value = value,
+    };
+    break;
+  }
+  case 'o': {
+    parser.string("oct");
+    return Instr{
+        .type = InstrType::Oct,
+    };
+    break;
+  }
+  case 'b': {
+    parser.string("bksp");
+    return Instr{
+        .type = InstrType::Bsp,
+    };
+    break;
+  }
+  default: {
+    int value = parser.integer();
+
+    if (parser.try_string("->")) {
+      int valueTo = parser.integer();
+      return Instr{
+          .type    = InstrType::Rep,
+          .value   = value,
+          .valueTo = valueTo,
+      };
+    }
+
+    return Instr{
+        .type  = InstrType::App,
+        .value = value,
+    };
+  }
+  }
+}
+
+Instr read_instr(Parser &parser) {
+  const std::optional<char> l_brace = parser.try_pop();
   if (l_brace != '[') {
     // eof
     return {};
   }
 
-  const std::optional<char> first_char = parser.peek();
-  if (!first_char) {
-    throw std::runtime_error("Expected char after '['");
-  }
+  const Instr instr = read_instr_body(parser);
+  parser.character(']');
+  parser.try_character(' '); // skip any whitespace
+  return instr;
+}
 
-  switch (*first_char) {
-  case '*': {
-    parser.skip(1);
-    int value{};
-    in_stream >> value;
-    result.emplace_back(
-        Instr{
-            .type  = InstrType::Mul,
-            .value = value,
-        }
-    );
-    break;
-  }
-  case '/': {
-    in_stream.ignore(1);
-    int value{};
-    in_stream >> value;
-    result.emplace_back(
-        Instr{
-            .type  = InstrType::Div,
-            .value = value,
-        }
-    );
-    break;
-  }
-  case 'o': {
-    in_stream.ignore(3); // assume oct, so ignore 'oct'
-    result.emplace_back(
-        Instr{
-            .type = InstrType::Oct,
-        }
-    );
-    break;
-  }
-  case 'b': {
-    in_stream.ignore(4); // assume 'bksp', so ignore 'bksp'
-    result.emplace_back(
-        Instr{
-            .type = InstrType::Bsp,
-        }
-    );
-    break;
-  }
-  default: {
-    int value{};
-    in_stream >> value;
-    int next_char = in_stream.peek();
-    if (next_char == ']') {
-      result.emplace_back(
-          Instr{
-              .type  = InstrType::App,
-              .value = value,
-          }
-      );
-    } else {
-      in_stream.ignore(2); // assume '->'
-      int valueTo{};
-      in_stream >> valueTo;
-      result.emplace_back(
-          Instr{
-              .type    = InstrType::Rep,
-              .value   = value,
-              .valueTo = valueTo,
-          }
-      );
+std::vector<Instr> read_instrs(Parser &parser) {
+  std::vector<Instr> results{};
+  while (parser) {
+    parser.character('[');
+    results.push_back(read_instr_body(parser));
+    parser.character(']');
+    if (parser) {
+      parser.character(' ');
     }
   }
-  }
-} // namespace
-
-std::vector<Instr> read_instrs(std::ifstream &in_stream) {
-  std::vector<Instr> result{};
-
-  std::array<char, 512> read_buf{};
-  while (!in_stream.eof()) {
-    in_stream.ignore(1); // ignore the open bracket
-
-    const int instr1 = in_stream.peek();
-    switch (instr1) {
-    case '*': {
-      in_stream.ignore(1);
-      int value{};
-      in_stream >> value;
-      result.emplace_back(
-          Instr{
-              .type  = InstrType::Mul,
-              .value = value,
-          }
-      );
-      break;
-    }
-    case '/': {
-      in_stream.ignore(1);
-      int value{};
-      in_stream >> value;
-      result.emplace_back(
-          Instr{
-              .type  = InstrType::Div,
-              .value = value,
-          }
-      );
-      break;
-    }
-    case 'o': {
-      in_stream.ignore(3); // assume oct, so ignore 'oct'
-      result.emplace_back(
-          Instr{
-              .type = InstrType::Oct,
-          }
-      );
-      break;
-    }
-    case 'b': {
-      in_stream.ignore(4); // assume 'bksp', so ignore 'bksp'
-      result.emplace_back(
-          Instr{
-              .type = InstrType::Bsp,
-          }
-      );
-      break;
-    }
-    default: {
-      int value{};
-      in_stream >> value;
-      int next_char = in_stream.peek();
-      if (next_char == ']') {
-        result.emplace_back(
-            Instr{
-                .type  = InstrType::App,
-                .value = value,
-            }
-        );
-      } else {
-        in_stream.ignore(2); // assume '->'
-        int valueTo{};
-        in_stream >> valueTo;
-        result.emplace_back(
-            Instr{
-                .type    = InstrType::Rep,
-                .value   = value,
-                .valueTo = valueTo,
-            }
-        );
-      }
-    }
-    } // end switch
-
-    Instr read_instr = result.back();
-    std::println("Read instruction: {}", instr2str(read_instr));
-
-    in_stream.ignore(2);
-  }
-
-  return result;
-} // namespace
+  return results;
+}
 
 } // namespace
 
@@ -353,9 +309,9 @@ template <> struct formatter<Instr, char> {
 
 int main(int argc, char **argv) {
   try {
-    std::ifstream file_stream = open_input(argc, argv);
+    Parser parser{read_input(argc, argv)};
 
-    std::vector<Instr> instrs = read_instrs(file_stream);
+    std::vector<Instr> instrs = read_instrs(parser);
 
     std::println("Instructions: {}", instrs.at(0));
 
