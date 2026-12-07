@@ -27,7 +27,7 @@ std::string read_file(const std::string &file_path) {
 }
 
 std::string input_file(int argc, char **argv) {
-  if (argc < 1) {
+  if (argc < 2) {
     throw std::runtime_error("Missing arg");
   }
 
@@ -114,6 +114,25 @@ public:
     pos = end_i;
 
     return value;
+  }
+
+  bool skip_space() {
+    if (eof()) {
+      return false;
+    }
+
+    size_t end_i{pos};
+    for (; end_i < m_input.size() && std::isspace(m_input.at(end_i)); // NOLINT
+         end_i++) {
+    }
+
+    if (end_i == pos) {
+      // no spaces found
+      return false;
+    }
+
+    pos = end_i;
+    return true;
   }
 
   void string(std::string_view str) {
@@ -275,9 +294,7 @@ std::vector<Instr> read_instrs(Parser &parser) {
     parser.character('[');
     results.push_back(read_instr_body(parser));
     parser.character(']');
-    if (parser) {
-      parser.character(' ');
-    }
+    parser.skip_space();
   }
   return results;
 }
@@ -313,7 +330,7 @@ int main(int argc, char **argv) {
 
     std::vector<Instr> instrs = read_instrs(parser);
 
-    std::println("Instructions: {}", instrs.at(0));
+    std::println("Instructions: {}", instrs);
 
     // size_t total = min_instr(code);
 
