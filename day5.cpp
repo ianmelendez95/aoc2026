@@ -7,6 +7,7 @@
 #include <iostream>
 #include <iterator>
 #include <memory>
+#include <numeric>
 #include <optional>
 #include <print>
 #include <ranges>
@@ -14,6 +15,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <unordered_set>
 #include <vector>
 
 namespace {
@@ -397,7 +399,8 @@ template <> struct formatter<Instr, char> {
 } // namespace std
 
 namespace {
-void try_instrs(const std::vector<Instr> &instrs) {
+int try_instrs(const std::vector<Instr> &instrs) {
+  std::unordered_set<int> vals{};
   for (int i0 = 0; i0 <= instrs.size(); i0++) {
     for (int i1 = 0; i1 <= instrs.size(); i1++) {
       for (int i2 = 0; i2 <= instrs.size(); i2++) {
@@ -424,9 +427,11 @@ void try_instrs(const std::vector<Instr> &instrs) {
         }
 
         std::println(" ==> {}", value);
+        vals.insert(value);
       }
     }
   }
+  return std::accumulate(vals.begin(), vals.end(), 0);
 }
 } // namespace
 
@@ -445,11 +450,11 @@ int main(int argc, char **argv) {
     //   value = new_val;
     // }
 
-    try_instrs(instrs);
+    // try_instrs(instrs);
 
     // size_t total = min_instr(code);
 
-    std::cout << std::endl << "Result: " << "idk" << std::endl;
+    std::cout << std::endl << "Result: " << try_instrs(instrs) << std::endl;
   } catch (std::runtime_error e) {
     std::cerr << e.what() << std::endl;
     return 1;
