@@ -73,8 +73,7 @@ public:
       }
     }
 
-    std::string result = m_input.substr(pos, end_i);
-    pos                = end_i;
+    std::string result = m_input.substr(pos, end_i - pos);
     return result;
   }
 
@@ -83,23 +82,24 @@ public:
       throw parse_error("Expected integer");
     }
 
-    size_t end_i{pos};
+    size_t digits_start{pos};
 
     bool positive = true;
-    if (m_input.at(end_i) == '-') {
+    if (m_input.at(digits_start) == '-') {
       positive = false;
-      end_i++;
-    } else if (m_input.at(end_i) == '+') {
+      digits_start++;
+    } else if (m_input.at(digits_start) == '+') {
       positive = true;
-      end_i++;
+      digits_start++;
     }
 
-    if (!std::isdigit(m_input.at(end_i))) { // NOLINT
+    if (!std::isdigit(m_input.at(digits_start))) { // NOLINT
       throw parse_error("Expected integer");
     }
 
-    for (; end_i < m_input.length(); end_i++) {
-      if (!std::isdigit(m_input.at(end_i))) { // NOLINT
+    size_t digits_end{digits_start};
+    for (; digits_end < m_input.length(); digits_end++) {
+      if (!std::isdigit(m_input.at(digits_end))) { // NOLINT
         break;
       }
     }
@@ -107,14 +107,15 @@ public:
     int value{};
 
     // TODO: use from_chars to 'consume' all digits
-    auto [ptr, ec] =
-        std::from_chars(&m_input.at(pos), &m_input.at(end_i), value);
+    auto [ptr, ec] = std::from_chars(
+        &m_input.at(digits_start), &m_input.at(digits_end), value
+    );
 
     if (ec != std::errc{}) {
       throw parse_error("Couldn't parse integer");
     }
 
-    pos = end_i;
+    pos = digits_end;
 
     return positive ? value : -value;
   }
@@ -220,7 +221,11 @@ public:
   }
 
   std::runtime_error parse_error(std::string_view msg) {
-    return std::runtime_error(std::format("Parse error, pos={}: {}", pos, msg));
+    return std::runtime_error(
+        std::format(
+            "Parse error at {}, {}: {}", msg, pos, m_input.subview(pos, 5)
+        )
+    );
   }
 
   explicit operator bool() { return !eof(); }
@@ -320,33 +325,24 @@ template <> struct formatter<Instr, char> {
 } // namespace std
 
 namespace {
-int_pair parse_coord(Parser &parser) {
-  int i1 = parser.integer();
-  parser.character(',');
-  int i2 = parser.integer();
-  return {i1, i2};
-}
-
 std::vector<Instr> parse_instrs(Parser &parser) {
   std::vector<Instr> instrs{};
 
   while (parser) {
     std::string loc = parser.word();
-    parser.skip_space();
-    parser.string("is ");
+    parser.string(" is ");
 
-    std::string next_word = parser.peek_word();
-    if (next_word == "at") {
-      parser.skip_space();
-      int_pair coord = parse_coord(parser);
+    if (parser.try_string("at ")) {
+      int x = parser.integer();
+      parser.character(',');
+      int y = parser.integer();
       instrs.emplace_back(
           AtInstr{
               .loc   = loc,
-              .coord = coord,
+              .coord = {x, y},
           }
       );
-    } else if (next_word == "between") {
-      parser.skip_space();
+    } else if (parser.try_string("between ")) {
       std::string loc1 = parser.word();
       parser.string(" and ");
       std::string loc2 = parser.word();
@@ -386,8 +382,11 @@ int main(int argc, char **argv) {
   try {
     Parser parser{read_input(argc, argv)};
 
+    std::println("--- Instructions ---");
     std::vector<Instr> instrs = parse_instrs(parser);
-    std::println("Instrs: {}", instrs);
+    for (auto instr : instrs) {
+      std::println("{}", instr);
+    }
 
     // std::println("Result: {}", coord);
   } catch (std::runtime_error e) {
