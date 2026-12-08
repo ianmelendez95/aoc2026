@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 
+set -eof pipefail
+
 DAY="$1"
 
 echo "Building day: ${DAY}"

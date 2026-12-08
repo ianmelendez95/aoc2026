@@ -38,7 +38,7 @@ std::string input_file(int argc, char **argv) {
     throw std::runtime_error("Missing arg");
   }
 
-  return std::format("day6/{}.txt", argv[1]); // NOLINT
+  return std::format("day7/{}.txt", argv[1]); // NOLINT
 }
 
 std::ifstream open_input(int argc, char **argv) {
@@ -73,15 +73,31 @@ public:
       }
     }
 
-    return m_input.substr(pos, end_i);
+    std::string result = m_input.substr(pos, end_i);
+    pos                = end_i;
+    return result;
   }
 
   int integer() {
-    if (eof() || !std::isdigit(m_input.at(pos))) { // NOLINT
-      throw parse_error("Expected integer: pos={}");
+    if (eof()) {
+      throw parse_error("Expected integer");
     }
 
     size_t end_i{pos};
+
+    bool positive = true;
+    if (m_input.at(end_i) == '-') {
+      positive = false;
+      end_i++;
+    } else if (m_input.at(end_i) == '+') {
+      positive = true;
+      end_i++;
+    }
+
+    if (!std::isdigit(m_input.at(end_i))) { // NOLINT
+      throw parse_error("Expected integer");
+    }
+
     for (; end_i < m_input.length(); end_i++) {
       if (!std::isdigit(m_input.at(end_i))) { // NOLINT
         break;
@@ -100,7 +116,7 @@ public:
 
     pos = end_i;
 
-    return value;
+    return positive ? value : -value;
   }
 
   bool skip_space() {
@@ -246,23 +262,120 @@ struct BetweenInstr {
 
 using Instr = std::variant<AtInstr, FromInstr, BetweenInstr>;
 
+template <class... Ts> struct overloaded : Ts... {
+  using Ts::operator()...;
+};
+template <class... Ts> overloaded(Ts...) -> overloaded<Ts...>;
+
+std::string instr2str(Instr instr) {
+  return std::visit(
+      overloaded{
+          [](AtInstr at_instr) {
+            return std::format("{} is at {}", at_instr.loc, at_instr.coord);
+          },
+          [](FromInstr from_instr) {
+            return std::format(
+                "{} is {} from {}",
+                from_instr.loc,
+                from_instr.dist,
+                from_instr.locFrom
+            );
+          },
+          [](BetweenInstr between_instr) {
+            return std::format(
+                "{} is between {} and {}",
+                between_instr.loc,
+                between_instr.loc1,
+                between_instr.loc2
+            );
+          },
+      },
+      instr
+  );
+}
+
+} // namespace
+
+namespace std {
+template <> struct formatter<Instr, char> {
+  template <class ParseContext>
+  constexpr ParseContext::iterator parse(ParseContext &ctx) {
+    auto it = ctx.begin();
+    if (it == ctx.end()) {
+      return it;
+    }
+
+    if (*it != '}') {
+      throw std::format_error("Can only format instr with {}");
+    }
+
+    return it;
+  }
+
+  template <class FmtContext>
+  FmtContext::iterator format(Instr instr, FmtContext &ctx) const {
+    return std::ranges::copy(instr2str(instr), ctx.out()).out;
+  }
+};
+} // namespace std
+
+namespace {
+int_pair parse_coord(Parser &parser) {
+  int i1 = parser.integer();
+  parser.character(',');
+  int i2 = parser.integer();
+  return {i1, i2};
+}
+
 std::vector<Instr> parse_instrs(Parser &parser) {
   std::vector<Instr> instrs{};
 
-  std::string loc = parser.word();
-  parser.skip_space();
+  while (parser) {
+    std::string loc = parser.word();
+    parser.skip_space();
+    parser.string("is ");
 
-  parser.string("is ");
+    std::string next_word = parser.peek_word();
+    if (next_word == "at") {
+      parser.skip_space();
+      int_pair coord = parse_coord(parser);
+      instrs.emplace_back(
+          AtInstr{
+              .loc   = loc,
+              .coord = coord,
+          }
+      );
+    } else if (next_word == "between") {
+      parser.skip_space();
+      std::string loc1 = parser.word();
+      parser.string(" and ");
+      std::string loc2 = parser.word();
+      instrs.emplace_back(
+          BetweenInstr{
+              .loc  = loc,
+              .loc1 = loc1,
+              .loc2 = loc2,
+          }
+      );
+    } else {
+      int dist_x = parser.integer();
+      parser.character(',');
+      int dist_y = parser.integer();
 
-  std::string next_word = parser.peek_word();
-  if (next_word == "at") {
+      parser.string(" from ");
+      std::string locFrom = parser.word();
+
+      instrs.emplace_back(
+          FromInstr{
+              .loc     = loc,
+              .dist    = {dist_x, dist_y},
+              .locFrom = locFrom,
+          }
+      );
+    }
+
+    parser.skip_space();
   }
-
-  instrs.emplace_back(
-      AtInstr{
-          .coord = {1, 2},
-      }
-  );
 
   return instrs;
 }
@@ -273,7 +386,8 @@ int main(int argc, char **argv) {
   try {
     Parser parser{read_input(argc, argv)};
 
-    // std::vector<Instr> instrs = parse_instrs(parser);
+    std::vector<Instr> instrs = parse_instrs(parser);
+    std::println("Instrs: {}", instrs);
 
     // std::println("Result: {}", coord);
   } catch (std::runtime_error e) {
