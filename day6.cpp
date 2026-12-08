@@ -193,10 +193,10 @@ private:
   std::string m_input;
 };
 
-using graph = std::unordered_map<int, std::unordered_set<int>>;
+using Graph = std::unordered_map<int, std::unordered_set<int>>;
 
-graph parse_graph(Parser &parser) {
-  graph graph{};
+Graph parse_graph(Parser &parser) {
+  Graph graph{};
 
   while (parser) {
     int start = parser.integer();
@@ -236,7 +236,7 @@ struct CornerPath {
 
 using paths = std::vector<CornerPath>;
 
-int check_visiting_middle(paths corner_paths, graph graph) {
+int check_visiting_middle(paths corner_paths, Graph graph) {
   // check to see if they will all visit a common node (this will be the middle)
   for (int next : corner_paths.at(0).next) {
     {
@@ -257,7 +257,9 @@ int check_visiting_middle(paths corner_paths, graph graph) {
   return -1;
 }
 
-int find_middle(graph graph) {
+void print_graph(Graph graph) {}
+
+int find_middle(Graph graph) {
   // find the corners
   std::vector<CornerPath> corner_paths{};
   corner_paths.reserve(4);
@@ -302,19 +304,149 @@ int find_middle(graph graph) {
   return -1;
 }
 
+using Coord = std::pair<int, int>;
+
+struct coord_hash {
+  std::size_t operator()(const Coord &coord) const noexcept {
+    std::size_t h_first  = std::hash<int>{}(coord.first);
+    std::size_t h_second = std::hash<int>{}(coord.second);
+    return h_first ^ (h_second << 1U);
+  }
+};
+
+using Grid      = std::unordered_map<int, Coord>;
+using coord_set = std::unordered_set<Coord, coord_hash>;
+using CoordPossibilities =
+    std::unordered_map<Coord, std::unordered_set<int>, coord_hash>;
+
+inline std::array<Coord, 4> adjacent_coords(const Coord coord) {
+  return std::array<Coord, 4>{
+      Coord(coord.first + 1, coord.second),
+      Coord(coord.first, coord.second + 1),
+      Coord(coord.first - 1, coord.second),
+      Coord(coord.first, coord.second - 1),
+  };
+}
+
+std::unordered_set<int> int_set_intersection(
+    std::unordered_set<int> set1, std::unordered_set<int> set2
+) {
+  std::unordered_set<int> new_set{};
+  for (int elem1 : set1) {
+    if (set2.contains(elem1)) {
+      new_set.insert(elem1);
+    }
+  }
+  return new_set;
+}
+
+template <typename T>
+inline void set_insert_all(
+    std::unordered_set<T> &set, const std::unordered_set<T> &other_set
+) {
+  set.insert(other_set.begin(), other_set.end());
+}
+
+Coord find_id_coord(Graph id_graph, int search_id) {
+  CoordPossibilities possibilities{};
+
+  // start with the guaranteed possibilities for the short input
+  possibilities.insert({Coord{11, 20}, {1}});
+  possibilities.insert({Coord{10, 22}, {2}});
+  possibilities.insert({Coord{12, 20}, {3}});
+
+  // track the set of coords we are working on
+  coord_set current_coords{}; // start at the known points
+  for (auto coord : possibilities) {
+    current_coords.insert(coord.first);
+  }
+
+  while (!current_coords.empty()) {
+    coord_set next_coords{};
+
+    // figure out where we're going next
+    for (Coord current_coord : current_coords) {
+      // all of the possible adjacent nodes for all of the possible
+      // nodes of this coord
+      std::unordered_set<int> adjacent_possible_ids{};
+      for (int current_possible_id : possibilities.at(current_coord)) {
+        set_insert_all(adjacent_possible_ids, id_graph.at(current_possible_id));
+      }
+
+      // for all of the adjacent coords, narrow the possible set
+      // of nodes in those coords
+      for (Coord adjacent_coord : adjacent_coords(current_coord)) {
+        if (!possibilities.contains(adjacent_coord)) {
+          // have not visited, so can go there next,
+          // and we simply initialize its 'possible' ids
+          next_coords.insert(adjacent_coord);
+          possibilities.emplace(adjacent_coord, adjacent_possible_ids);
+        } else {
+          // otherwise, resolve what the possible ids of this adjacent coordinate may be
+          std::unordered_set<int> new_adjacent_coord_possible_ids =
+              int_set_intersection(
+                  possibilities.at(adjacent_coord), adjacent_possible_ids
+              );
+
+          if (new_adjacent_coord_possible_ids.size() == 1
+              && *new_adjacent_coord_possible_ids.begin() == search_id) {
+            return adjacent_coord;
+          }
+
+          possibilities.at(adjacent_coord) =
+              std::move(new_adjacent_coord_possible_ids);
+        }
+      }
+    }
+
+    current_coords = std::move(next_coords);
+  }
+
+  throw std::runtime_error(
+      "Exhausted while loop somehow (should be impossible)"
+  );
+}
+
 } // namespace
+
+// namespace std {
+// template <> struct formatter<Coord, char> {
+//   template <class ParseContext>
+//   constexpr ParseContext::iterator parse(ParseContext &ctx) {
+//     auto it = ctx.begin();
+//     if (it == ctx.end()) {
+//       return it;
+//     }
+
+//     if (*it != '}') {
+//       throw std::format_error("Can only format instr with {}");
+//     }
+
+//     return it;
+//   }
+
+//   template <class FmtContext>
+//   FmtContext::iterator format(Coord coord, FmtContext &ctx) const {
+//     return std::ranges::copy(
+//                std::format("({}, {})", coord.first, coord.second), ctx.out()
+//     )
+//         .out;
+//   }
+// };
+// } // namespace std
 
 int main(int argc, char **argv) {
   try {
     Parser      parser{read_input(argc, argv)};
-    const graph graph = parse_graph(parser);
+    const Graph graph = parse_graph(parser);
 
-    // for (auto node : graph) {
-    //   std::println("{}=>{}", node.first, node.second);
-    // }
+    for (auto node : graph) {
+      std::println("{}=>{}", node.first, node.second);
+    }
 
-    int middle = find_middle(graph);
-    std::cout << std::endl << "Result: " << middle << std::endl;
+    // int middle = find_middle(graph);
+    Coord coord = find_id_coord(graph, 7);
+    std::println("Result: {}", coord);
   } catch (std::runtime_error e) {
     std::cerr << e.what() << std::endl;
     return 1;
