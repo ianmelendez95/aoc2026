@@ -55,6 +55,27 @@ public:
 
   bool eof() { return pos >= m_input.length(); }
 
+  std::string word() {
+    std::string result = peek_word();
+    pos += result.size();
+    return result;
+  }
+
+  std::string peek_word() {
+    if (eof() || !std::isalpha(m_input.at(pos))) { // NOLINT
+      throw parse_error("Expected word");
+    }
+
+    size_t end_i{pos};
+    for (; end_i < m_input.length(); end_i++) {
+      if (!std::isalpha(m_input.at(end_i))) { // NOLINT
+        break;
+      }
+    }
+
+    return m_input.substr(pos, end_i);
+  }
+
   int integer() {
     if (eof() || !std::isdigit(m_input.at(pos))) { // NOLINT
       throw parse_error("Expected integer: pos={}");
@@ -203,19 +224,22 @@ enum class InstrType {
 };
 
 struct AtInstr {
-  InstrType type{InstrType::At};
-  int_pair  coord;
+  InstrType   type{InstrType::At};
+  std::string loc;
+  int_pair    coord;
 };
 
 struct FromInstr {
   InstrType   type{InstrType::From};
-  int_pair    dist;
   std::string loc;
+  int_pair    dist;
+  std::string locFrom;
   // std::string loc;
 };
 
 struct BetweenInstr {
   InstrType   type{InstrType::Between};
+  std::string loc;
   std::string loc1;
   std::string loc2;
 };
@@ -225,7 +249,15 @@ using Instr = std::variant<AtInstr, FromInstr, BetweenInstr>;
 std::vector<Instr> parse_instrs(Parser &parser) {
   std::vector<Instr> instrs{};
 
-  Instr at_instr{AtInstr{.coord = {1, 2}}};
+  std::string loc = parser.word();
+  parser.skip_space();
+
+  parser.string("is ");
+
+  std::string next_word = parser.peek_word();
+  if (next_word == "at") {
+  }
+
   instrs.emplace_back(
       AtInstr{
           .coord = {1, 2},
