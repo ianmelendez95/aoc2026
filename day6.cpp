@@ -304,27 +304,27 @@ int find_middle(Graph graph) {
   return -1;
 }
 
-using Coord = std::pair<int, int>;
+using int_pair = std::pair<int, int>;
 
 struct coord_hash {
-  std::size_t operator()(const Coord &coord) const noexcept {
+  std::size_t operator()(const int_pair &coord) const noexcept {
     std::size_t h_first  = std::hash<int>{}(coord.first);
     std::size_t h_second = std::hash<int>{}(coord.second);
     return h_first ^ (h_second << 1U);
   }
 };
 
-using Grid      = std::unordered_map<int, Coord>;
-using coord_set = std::unordered_set<Coord, coord_hash>;
+using Grid      = std::unordered_map<int, int_pair>;
+using coord_set = std::unordered_set<int_pair, coord_hash>;
 using CoordPossibilities =
-    std::unordered_map<Coord, std::unordered_set<int>, coord_hash>;
+    std::unordered_map<int_pair, std::unordered_set<int>, coord_hash>;
 
-inline std::array<Coord, 4> adjacent_coords(const Coord coord) {
-  return std::array<Coord, 4>{
-      Coord(coord.first + 1, coord.second),
-      Coord(coord.first, coord.second + 1),
-      Coord(coord.first - 1, coord.second),
-      Coord(coord.first, coord.second - 1),
+inline std::array<int_pair, 4> adjacent_coords(const int_pair coord) {
+  return std::array<int_pair, 4>{
+      int_pair(coord.first + 1, coord.second),
+      int_pair(coord.first, coord.second + 1),
+      int_pair(coord.first - 1, coord.second),
+      int_pair(coord.first, coord.second - 1),
   };
 }
 
@@ -347,13 +347,13 @@ inline void set_insert_all(
   set.insert(other_set.begin(), other_set.end());
 }
 
-Coord find_id_coord(Graph id_graph, int search_id) {
+int_pair find_id_coord(Graph id_graph, int search_id) {
   CoordPossibilities possibilities{};
 
   // start with the guaranteed possibilities for the short input
-  possibilities.insert({Coord{11, 20}, {1}});
-  possibilities.insert({Coord{10, 22}, {2}});
-  possibilities.insert({Coord{12, 20}, {3}});
+  possibilities.insert({int_pair{11, 20}, {1}});
+  possibilities.insert({int_pair{10, 22}, {2}});
+  possibilities.insert({int_pair{12, 20}, {3}});
 
   // track the set of coords we are working on
   coord_set current_coords{}; // start at the known points
@@ -361,11 +361,19 @@ Coord find_id_coord(Graph id_graph, int search_id) {
     current_coords.insert(coord.first);
   }
 
+  int iter = 0;
   while (!current_coords.empty()) {
+    iter++;
+    std::println("--------------");
+    std::println("Iter {}", iter);
+    for (auto possibility : possibilities) {
+      std::println("{} => {}", possibility.first, possibility.second);
+    }
+
     coord_set next_coords{};
 
     // figure out where we're going next
-    for (Coord current_coord : current_coords) {
+    for (int_pair current_coord : current_coords) {
       // all of the possible adjacent nodes for all of the possible
       // nodes of this coord
       std::unordered_set<int> adjacent_possible_ids{};
@@ -375,7 +383,13 @@ Coord find_id_coord(Graph id_graph, int search_id) {
 
       // for all of the adjacent coords, narrow the possible set
       // of nodes in those coords
-      for (Coord adjacent_coord : adjacent_coords(current_coord)) {
+      for (int_pair adjacent_coord : adjacent_coords(current_coord)) {
+        // TODO: TEMPORARY CHEAT
+        if (adjacent_coord.first < 10 || adjacent_coord.first > 12
+            || adjacent_coord.second < 20 || adjacent_coord.second > 22) {
+          continue;
+        }
+
         if (!possibilities.contains(adjacent_coord)) {
           // have not visited, so can go there next,
           // and we simply initialize its 'possible' ids
@@ -445,7 +459,7 @@ int main(int argc, char **argv) {
     }
 
     // int middle = find_middle(graph);
-    Coord coord = find_id_coord(graph, 7);
+    int_pair coord = find_id_coord(graph, 7);
     std::println("Result: {}", coord);
   } catch (std::runtime_error e) {
     std::cerr << e.what() << std::endl;

@@ -62,3 +62,10 @@ target_sources(day6
         day6.cpp
 )
 set_target_properties(day6 PROPERTIES RUNTIME_OUTPUT_DIRECTORY day6)
+
+add_executable(day7)
+target_sources(day7
+    PUBLIC
+        day7.cpp
+)
+set_target_properties(day7 PROPERTIES RUNTIME_OUTPUT_DIRECTORY day7)
