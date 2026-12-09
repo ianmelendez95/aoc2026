@@ -300,6 +300,7 @@ std::string dir2str(Dir dir) {
 } // namespace
 
 namespace std {
+// NOLINTNEXTLINE
 template <> struct formatter<Dir, char> {
   template <class ParseContext>
   constexpr ParseContext::iterator parse(ParseContext &ctx) {
@@ -332,9 +333,9 @@ void insert_dir(
 ) {
   if (loc_dirs.contains(loc)) {
     loc_dirs.at(loc).emplace_back(std::move(dir));
+  } else {
+    loc_dirs.emplace(loc, std::vector<Dir>{std::move(dir)});
   }
-
-  loc_dirs.emplace(loc, std::vector<Dir>{std::move(dir)});
 }
 
 loc_dirs_map parse_dirs(Parser &parser) {
@@ -465,14 +466,14 @@ int main(int argc, char **argv) {
       std::println("{}", dir);
     }
 
-    const std::optional<int_pair> shovel_coord =
+    const std::optional<int_pair> result_coord =
         find_loc("SHOVEL", dirs, std::unordered_set<std::string>{});
 
-    if (!shovel_coord) {
-      throw std::runtime_error("Could not find 'SHOVEL'");
+    if (!result_coord) {
+      throw std::runtime_error("Could not find answer");
     }
 
-    std::println("Result: {}", *shovel_coord);
+    std::println("Result: {}", *result_coord);
   } catch (std::runtime_error e) {
     std::cerr << e.what() << std::endl;
     return 1;
