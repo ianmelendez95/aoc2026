@@ -15,6 +15,8 @@ else()
   set(CMAKE_CXX_CLANG_TIDY clang-tidy)
 endif()
 
+find_package(Eigen3 REQUIRED NO_MODULE)
+
 # add_executable(day1)
 # target_sources(day1
 #     PUBLIC
@@ -69,3 +71,4 @@ target_sources(day7
         day7.cpp
 )
 set_target_properties(day7 PROPERTIES RUNTIME_OUTPUT_DIRECTORY day7)
+target_link_libraries(day7 PUBLIC Eigen3::Eigen)
