@@ -47,7 +47,7 @@ std::string read_input(int argc, char **argv) {
   return read_file(input_file(argc, argv));
 }
 
-enum class InstrType {
+enum class DirType {
   App,
   Mul,
   Div,
@@ -57,7 +57,7 @@ enum class InstrType {
 };
 
 struct Instr {
-  InstrType type{};
+  DirType type{};
 
   int value{};
   int valueTo{};
@@ -65,22 +65,22 @@ struct Instr {
 
 std::string instr2str(Instr instr) {
   switch (instr.type) {
-  case InstrType::App: {
+  case DirType::App: {
     return std::format("[{}]", instr.value);
   }
-  case InstrType::Mul: {
+  case DirType::Mul: {
     return std::format("[*{}]", instr.value);
   }
-  case InstrType::Div: {
+  case DirType::Div: {
     return std::format("[/{}]", instr.value);
   }
-  case InstrType::Rep: {
+  case DirType::Rep: {
     return std::format("[{}->{}]", instr.value, instr.valueTo);
   }
-  case InstrType::Oct: {
+  case DirType::Oct: {
     return "[oct]";
   }
-  case InstrType::Bsp: {
+  case DirType::Bsp: {
     return "[bksp]";
   }
   }
@@ -239,7 +239,7 @@ Instr read_instr_body(Parser &parser) {
     parser.pop();
     int value = parser.integer();
     return Instr{
-        .type  = InstrType::Mul,
+        .type  = DirType::Mul,
         .value = value,
     };
     break;
@@ -248,7 +248,7 @@ Instr read_instr_body(Parser &parser) {
     parser.pop();
     int value = parser.integer();
     return Instr{
-        .type  = InstrType::Div,
+        .type  = DirType::Div,
         .value = value,
     };
     break;
@@ -256,14 +256,14 @@ Instr read_instr_body(Parser &parser) {
   case 'o': {
     parser.string("oct");
     return Instr{
-        .type = InstrType::Oct,
+        .type = DirType::Oct,
     };
     break;
   }
   case 'b': {
     parser.string("bksp");
     return Instr{
-        .type = InstrType::Bsp,
+        .type = DirType::Bsp,
     };
     break;
   }
@@ -273,14 +273,14 @@ Instr read_instr_body(Parser &parser) {
     if (parser.try_string("->")) {
       int valueTo = parser.integer();
       return Instr{
-          .type    = InstrType::Rep,
+          .type    = DirType::Rep,
           .value   = value,
           .valueTo = valueTo,
       };
     }
 
     return Instr{
-        .type  = InstrType::App,
+        .type  = DirType::App,
         .value = value,
     };
   }
@@ -359,22 +359,22 @@ inline int to_oct(int cur_value) {
 
 inline int run_instr(int cur_value, const Instr &instr) {
   switch (instr.type) {
-  case InstrType::App: {
+  case DirType::App: {
     return (cur_value * 10) + instr.value;
   };
-  case InstrType::Mul: {
+  case DirType::Mul: {
     return cur_value * instr.value;
   }
-  case InstrType::Div: {
+  case DirType::Div: {
     return cur_value / instr.value;
   }
-  case InstrType::Rep: {
+  case DirType::Rep: {
     return run_rep(cur_value, instr.value, instr.valueTo);
   }
-  case InstrType::Oct: {
+  case DirType::Oct: {
     return to_oct(cur_value);
   }
-  case InstrType::Bsp: {
+  case DirType::Bsp: {
     return cur_value / 10;
   }
   }

@@ -238,34 +238,34 @@ private:
 
 using int_pair = std::pair<int, int>;
 
-enum class InstrType {
-  At,
-  From,
-  Between,
+// enum class DirType {
+//   At,
+//   From,
+//   Between,
+// };
+
+struct AtDir {
+  // DirType type{DirType::At};
+  // std::string loc;
+  int_pair coord;
 };
 
-struct AtInstr {
-  InstrType   type{InstrType::At};
-  std::string loc;
-  int_pair    coord;
-};
-
-struct FromInstr {
-  InstrType   type{InstrType::From};
-  std::string loc;
+struct FromDir {
+  // DirType type{DirType::From};
+  // std::string loc;
   int_pair    dist;
   std::string locFrom;
   // std::string loc;
 };
 
-struct BetweenInstr {
-  InstrType   type{InstrType::Between};
-  std::string loc;
+struct BetweenDir {
+  // DirType type{DirType::Between};
+  // std::string loc;
   std::string loc1;
   std::string loc2;
 };
 
-using Instr = std::variant<AtInstr, FromInstr, BetweenInstr>;
+using Dir = std::variant<AtDir, FromDir, BetweenDir>;
 
 template <class... Ts> struct overloaded : Ts... {
   using Ts::operator()...;
@@ -278,43 +278,29 @@ struct InstrLocGetter {
   }
 };
 
-const std::string &instr_loc(const Instr &instr) {
-  return std::visit(
-      [](const auto &i) -> const std::string & { return i.loc; }, instr
-  );
-}
-
-std::string instr2str(Instr instr) {
+std::string dir2str(Dir dir) {
   return std::visit(
       overloaded{
-          [](AtInstr at_instr) {
-            return std::format("{} is at {}", at_instr.loc, at_instr.coord);
-          },
-          [](FromInstr from_instr) {
+          [](AtDir at_instr) { return std::format("at {}", at_instr.coord); },
+          [](FromDir from_instr) {
             return std::format(
-                "{} is {} from {}",
-                from_instr.loc,
-                from_instr.dist,
-                from_instr.locFrom
+                "{} from {}", from_instr.dist, from_instr.locFrom
             );
           },
-          [](BetweenInstr between_instr) {
+          [](BetweenDir between_instr) {
             return std::format(
-                "{} is between {} and {}",
-                between_instr.loc,
-                between_instr.loc1,
-                between_instr.loc2
+                "between {} and {}", between_instr.loc1, between_instr.loc2
             );
           },
       },
-      instr
+      dir
   );
 }
 
 } // namespace
 
 namespace std {
-template <> struct formatter<Instr, char> {
+template <> struct formatter<Dir, char> {
   template <class ParseContext>
   constexpr ParseContext::iterator parse(ParseContext &ctx) {
     auto it = ctx.begin();
@@ -330,27 +316,33 @@ template <> struct formatter<Instr, char> {
   }
 
   template <class FmtContext>
-  FmtContext::iterator format(Instr instr, FmtContext &ctx) const {
-    return std::ranges::copy(instr2str(instr), ctx.out()).out;
+  FmtContext::iterator format(Dir instr, FmtContext &ctx) const {
+    return std::ranges::copy(dir2str(instr), ctx.out()).out;
   }
 };
 } // namespace std
 
 namespace {
-std::vector<Instr> parse_instrs(Parser &parser) {
-  std::vector<Instr> instrs{};
+std::unordered_map<std::string, Dir> parse_dirs(Parser &parser) {
+  std::unordered_map<std::string, Dir> loc_dirs;
 
   while (parser) {
     std::string loc = parser.word();
+    if (loc_dirs.contains(loc)) {
+      throw std::runtime_error(
+          std::format("Duplicate direction for location: {}", loc)
+      );
+    }
+
     parser.string(" is ");
 
     if (parser.try_string("at ")) {
       int x = parser.integer();
       parser.character(',');
       int y = parser.integer();
-      instrs.emplace_back(
-          AtInstr{
-              .loc   = loc,
+      loc_dirs.emplace(
+          loc,
+          AtDir{
               .coord = {x, y},
           }
       );
@@ -358,9 +350,9 @@ std::vector<Instr> parse_instrs(Parser &parser) {
       std::string loc1 = parser.word();
       parser.string(" and ");
       std::string loc2 = parser.word();
-      instrs.emplace_back(
-          BetweenInstr{
-              .loc  = loc,
+      loc_dirs.emplace(
+          loc,
+          BetweenDir{
               .loc1 = loc1,
               .loc2 = loc2,
           }
@@ -373,9 +365,9 @@ std::vector<Instr> parse_instrs(Parser &parser) {
       parser.string(" from ");
       std::string locFrom = parser.word();
 
-      instrs.emplace_back(
-          FromInstr{
-              .loc     = loc,
+      loc_dirs.emplace(
+          loc,
+          FromDir{
               .dist    = {dist_x, dist_y},
               .locFrom = locFrom,
           }
@@ -385,19 +377,44 @@ std::vector<Instr> parse_instrs(Parser &parser) {
     parser.skip_space();
   }
 
-  return instrs;
+  return loc_dirs;
 }
 
-int_pair find_shovel(const std::vector<Instr> &instrs) {
-  std::unordered_map<std::string, std::vector<Instr>> loc_instrs{};
-  for (const auto &instr : instrs) {
-    const auto &loc = instr_loc(instr);
-    if (loc_instrs.contains(loc)) {
-      loc_instrs.at(loc).emplace_back(instr);
-    } else {
-      loc_instrs.emplace(loc, std::vector<Instr>{instr});
-    }
+void find_loc(
+    std::string                                              loc,
+    const std::unordered_map<std::string, std::vector<Dir>> &loc_instrs
+) {}
+
+int_pair find_loc(
+    std::string loc, const std::unordered_map<std::string, Dir> &loc_dirs
+) {
+  if (!loc_dirs.contains(loc)) {
+    throw std::runtime_error(std::format("Location has no direction: {}", loc));
   }
+
+  const Dir &loc_dir = loc_dirs.at(loc);
+  return loc_dir.visit(
+      overloaded{
+          [](const AtDir &at_instr) -> int_pair { return at_instr.coord; },
+          [&loc_dirs](const FromDir &from_instr) -> int_pair {
+            const int_pair  from_coord = find_loc(from_instr.locFrom, loc_dirs);
+            const int_pair &dist       = from_instr.dist;
+
+            return {
+                from_coord.first + dist.first, from_coord.second + dist.second
+            };
+          },
+          [&loc_dirs](const BetweenDir &between_instr) -> int_pair {
+            const int_pair coord1 = find_loc(between_instr.loc1, loc_dirs);
+            const int_pair coord2 = find_loc(between_instr.loc2, loc_dirs);
+
+            return {
+                (coord1.first + coord2.first) / 2,
+                (coord1.second + coord2.second) / 2,
+            };
+          },
+      }
+  );
 }
 
 } // namespace
@@ -407,14 +424,14 @@ int main(int argc, char **argv) {
     Parser parser{read_input(argc, argv)};
 
     std::println("--- Instructions ---");
-    std::vector<Instr> instrs = parse_instrs(parser);
+    std::unordered_map<std::string, Dir> instrs = parse_dirs(parser);
     for (auto instr : instrs) {
       std::println("{}", instr);
     }
 
-    const int_pair shovel_coord = find_shovel(instrs);
+    const int_pair shovel_coord = find_loc("SHOVEL", instrs);
 
-    // std::println("Result: {}", coord);
+    std::println("Result: {}", shovel_coord);
   } catch (std::runtime_error e) {
     std::cerr << e.what() << std::endl;
     return 1;
