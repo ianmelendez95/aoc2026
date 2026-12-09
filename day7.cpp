@@ -323,16 +323,25 @@ template <> struct formatter<Dir, char> {
 } // namespace std
 
 namespace {
-std::unordered_map<std::string, Dir> parse_dirs(Parser &parser) {
-  std::unordered_map<std::string, Dir> loc_dirs;
+using loc_dirs_map = std::unordered_map<std::string, std::vector<Dir>>;
+
+void insert_dir(
+    loc_dirs_map     &loc_dirs,
+    const std::string loc,
+    Dir               dir
+) {
+  if (loc_dirs.contains(loc)) {
+    loc_dirs.at(loc).emplace_back(std::move(dir));
+  }
+
+  loc_dirs.emplace(loc, std::vector<Dir>{std::move(dir)});
+}
+
+loc_dirs_map parse_dirs(Parser &parser) {
+  loc_dirs_map loc_dirs;
 
   while (parser) {
     std::string loc = parser.word();
-    if (loc_dirs.contains(loc)) {
-      throw std::runtime_error(
-          std::format("Duplicate direction for location: {}", loc)
-      );
-    }
 
     parser.string(" is ");
 
@@ -340,7 +349,8 @@ std::unordered_map<std::string, Dir> parse_dirs(Parser &parser) {
       int x = parser.integer();
       parser.character(',');
       int y = parser.integer();
-      loc_dirs.emplace(
+      insert_dir(
+          loc_dirs,
           loc,
           AtDir{
               .coord = {x, y},
@@ -350,7 +360,8 @@ std::unordered_map<std::string, Dir> parse_dirs(Parser &parser) {
       std::string loc1 = parser.word();
       parser.string(" and ");
       std::string loc2 = parser.word();
-      loc_dirs.emplace(
+      insert_dir(
+          loc_dirs,
           loc,
           BetweenDir{
               .loc1 = loc1,
@@ -365,7 +376,8 @@ std::unordered_map<std::string, Dir> parse_dirs(Parser &parser) {
       parser.string(" from ");
       std::string locFrom = parser.word();
 
-      loc_dirs.emplace(
+      insert_dir(
+          loc_dirs,
           loc,
           FromDir{
               .dist    = {dist_x, dist_y},
@@ -380,41 +392,65 @@ std::unordered_map<std::string, Dir> parse_dirs(Parser &parser) {
   return loc_dirs;
 }
 
-void find_loc(
-    std::string                                              loc,
-    const std::unordered_map<std::string, std::vector<Dir>> &loc_instrs
-) {}
-
-int_pair find_loc(
-    std::string loc, const std::unordered_map<std::string, Dir> &loc_dirs
+std::optional<int_pair> find_loc(
+    std::string                            loc,
+    const loc_dirs_map                    &loc_dirs,
+    const std::unordered_set<std::string> &visited_locs
 ) {
   if (!loc_dirs.contains(loc)) {
     throw std::runtime_error(std::format("Location has no direction: {}", loc));
   }
 
-  const Dir &loc_dir = loc_dirs.at(loc);
-  return loc_dir.visit(
-      overloaded{
-          [](const AtDir &at_instr) -> int_pair { return at_instr.coord; },
-          [&loc_dirs](const FromDir &from_instr) -> int_pair {
-            const int_pair  from_coord = find_loc(from_instr.locFrom, loc_dirs);
-            const int_pair &dist       = from_instr.dist;
+  if (visited_locs.contains(loc)) {
+    return {};
+  }
 
-            return {
-                from_coord.first + dist.first, from_coord.second + dist.second
-            };
-          },
-          [&loc_dirs](const BetweenDir &between_instr) -> int_pair {
-            const int_pair coord1 = find_loc(between_instr.loc1, loc_dirs);
-            const int_pair coord2 = find_loc(between_instr.loc2, loc_dirs);
+  for (const auto &dir : loc_dirs.at(loc)) {
+    std::unordered_set<std::string> new_visited{visited_locs};
+    new_visited.insert(loc);
 
-            return {
-                (coord1.first + coord2.first) / 2,
-                (coord1.second + coord2.second) / 2,
-            };
-          },
-      }
-  );
+    std::optional<int_pair> dir_loc = dir.visit(
+        overloaded{
+            [](const AtDir &at_instr) -> int_pair { return at_instr.coord; },
+            [&loc_dirs, &new_visited](const FromDir &from_instr) -> int_pair {
+              const std::optional<int_pair> from_coord =
+                  find_loc(from_instr.locFrom, loc_dirs, new_visited);
+              if (!from_coord) {
+                return {};
+              }
+
+              const int_pair &dist = from_instr.dist;
+
+              return {
+                  (*from_coord).first + dist.first,
+                  (*from_coord).second + dist.second,
+              };
+            },
+            [&loc_dirs,
+             &new_visited](const BetweenDir &between_instr) -> int_pair {
+              const std::optional<int_pair> coord1 =
+                  find_loc(between_instr.loc1, loc_dirs, new_visited);
+              const std::optional<int_pair> coord2 =
+                  find_loc(between_instr.loc2, loc_dirs, new_visited);
+
+              if (!coord1 || !coord2) {
+                return {};
+              }
+
+              return {
+                  ((*coord1).first + (*coord2).first) / 2,
+                  ((*coord1).second + (*coord2).second) / 2,
+              };
+            },
+        }
+    );
+
+    if (dir_loc) {
+      return dir_loc;
+    }
+  }
+
+  return {};
 }
 
 } // namespace
@@ -424,14 +460,19 @@ int main(int argc, char **argv) {
     Parser parser{read_input(argc, argv)};
 
     std::println("--- Instructions ---");
-    std::unordered_map<std::string, Dir> instrs = parse_dirs(parser);
-    for (auto instr : instrs) {
-      std::println("{}", instr);
+    loc_dirs_map dirs = parse_dirs(parser);
+    for (const auto &dir : dirs) {
+      std::println("{}", dir);
     }
 
-    const int_pair shovel_coord = find_loc("SHOVEL", instrs);
+    const std::optional<int_pair> shovel_coord =
+        find_loc("SHOVEL", dirs, std::unordered_set<std::string>{});
 
-    std::println("Result: {}", shovel_coord);
+    if (!shovel_coord) {
+      throw std::runtime_error("Could not find 'SHOVEL'");
+    }
+
+    std::println("Result: {}", *shovel_coord);
   } catch (std::runtime_error e) {
     std::cerr << e.what() << std::endl;
     return 1;
