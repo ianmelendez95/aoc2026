@@ -272,6 +272,18 @@ template <class... Ts> struct overloaded : Ts... {
 };
 template <class... Ts> overloaded(Ts...) -> overloaded<Ts...>;
 
+struct InstrLocGetter {
+  template <typename T> const std::string &operator()(const T &instr) {
+    return instr.loc;
+  }
+};
+
+const std::string &instr_loc(const Instr &instr) {
+  return std::visit(
+      [](const auto &i) -> const std::string & { return i.loc; }, instr
+  );
+}
+
 std::string instr2str(Instr instr) {
   return std::visit(
       overloaded{
@@ -376,6 +388,18 @@ std::vector<Instr> parse_instrs(Parser &parser) {
   return instrs;
 }
 
+int_pair find_shovel(const std::vector<Instr> &instrs) {
+  std::unordered_map<std::string, std::vector<Instr>> loc_instrs{};
+  for (const auto &instr : instrs) {
+    const auto &loc = instr_loc(instr);
+    if (loc_instrs.contains(loc)) {
+      loc_instrs.at(loc).emplace_back(instr);
+    } else {
+      loc_instrs.emplace(loc, std::vector<Instr>{instr});
+    }
+  }
+}
+
 } // namespace
 
 int main(int argc, char **argv) {
@@ -387,6 +411,8 @@ int main(int argc, char **argv) {
     for (auto instr : instrs) {
       std::println("{}", instr);
     }
+
+    const int_pair shovel_coord = find_shovel(instrs);
 
     // std::println("Result: {}", coord);
   } catch (std::runtime_error e) {
