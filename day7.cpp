@@ -23,6 +23,7 @@
 #include <vector>
 
 using Eigen::MatrixXd;
+using Eigen::VectorXd;
 
 namespace {
 std::string read_file(const std::string &file_path) {
@@ -239,7 +240,7 @@ private:
   std::string m_input;
 };
 
-using int_pair = std::pair<int, int>;
+using int_pair_t = std::pair<int, int>;
 
 // enum class DirType {
 //   At,
@@ -250,13 +251,13 @@ using int_pair = std::pair<int, int>;
 struct AtDir {
   // DirType type{DirType::At};
   // std::string loc;
-  int_pair coord;
+  int_pair_t coord;
 };
 
 struct FromDir {
   // DirType type{DirType::From};
   // std::string loc;
-  int_pair    dist;
+  int_pair_t  dist;
   std::string locFrom;
   // std::string loc;
 };
@@ -396,7 +397,67 @@ loc_dirs_map parse_dirs(Parser &parser) {
   return loc_dirs;
 }
 
-std::optional<int_pair> find_loc(
+template <typename K, typename V> using map_t = std::unordered_map<K, V>;
+
+struct matrix {
+  map_t<std::string, int> col_headers;
+  MatrixXd                matrix;
+};
+
+struct matrix_builder {
+  using cell_value_t = std::pair<std::string, int>;
+  using row_t        = std::pair<std::vector<cell_value_t>, int>;
+
+  std::unordered_set<std::string>                        cols;
+  std::vector<std::pair<std::vector<cell_value_t>, int>> rows;
+
+  void add_row(std::vector<cell_value_t> cell_values, int row_value) {
+    rows.emplace_back(cell_values, row_value);
+  }
+
+  std::pair<MatrixXd, VectorXd> build() {
+    // assign the cols an index
+    map_t<std::string, long> loc_indexes{};
+    {
+      std::vector<std::string> sorted_locs(cols.begin(), cols.end());
+      std::ranges::sort(sorted_locs);
+      long col_i{};
+      for (auto loc : sorted_locs) {
+        loc_indexes.emplace(loc, col_i);
+        col_i++;
+      }
+    }
+
+    // build the matrix with the above indexes
+    const size_t n_rows_A = rows.size();
+    const size_t n_cols_A = cols.size();
+
+    auto mat_A =
+        MatrixXd(static_cast<long>(n_rows_A), static_cast<long>(n_cols_A));
+    auto vec_b = VectorXd(n_rows_A);
+    mat_A.setZero();
+    vec_b.setZero();
+
+    long row_i{};
+    for (auto [cells, row_value] : rows) {
+      for (auto [loc, cell_value] : cells) {
+        if (!loc_indexes.contains(loc)) {
+          throw std::runtime_error(std::format("Unrecognized loc: {}", loc));
+        }
+
+        long col_i          = loc_indexes.at(loc);
+        mat_A(row_i, col_i) = static_cast<double>(cell_value);
+        vec_b(row_i)        = static_cast<double>(row_value);
+      }
+
+      row_i++;
+    }
+
+    return {std::move(mat_A), std::move(vec_b)};
+  }
+};
+
+std::optional<int_pair_t> find_loc(
     std::string                            loc,
     const loc_dirs_map                    &loc_dirs,
     const std::unordered_set<std::string> &visited_locs
@@ -413,17 +474,17 @@ std::optional<int_pair> find_loc(
     std::unordered_set<std::string> new_visited{visited_locs};
     new_visited.insert(loc);
 
-    std::optional<int_pair> dir_loc = dir.visit(
+    std::optional<int_pair_t> dir_loc = dir.visit(
         overloaded{
-            [](const AtDir &at_instr) -> int_pair { return at_instr.coord; },
-            [&loc_dirs, &new_visited](const FromDir &from_instr) -> int_pair {
-              const std::optional<int_pair> from_coord =
+            [](const AtDir &at_instr) -> int_pair_t { return at_instr.coord; },
+            [&loc_dirs, &new_visited](const FromDir &from_instr) -> int_pair_t {
+              const std::optional<int_pair_t> from_coord =
                   find_loc(from_instr.locFrom, loc_dirs, new_visited);
               if (!from_coord) {
                 return {};
               }
 
-              const int_pair &dist = from_instr.dist;
+              const int_pair_t &dist = from_instr.dist;
 
               return {
                   (*from_coord).first + dist.first,
@@ -431,10 +492,10 @@ std::optional<int_pair> find_loc(
               };
             },
             [&loc_dirs,
-             &new_visited](const BetweenDir &between_instr) -> int_pair {
-              const std::optional<int_pair> coord1 =
+             &new_visited](const BetweenDir &between_instr) -> int_pair_t {
+              const std::optional<int_pair_t> coord1 =
                   find_loc(between_instr.loc1, loc_dirs, new_visited);
-              const std::optional<int_pair> coord2 =
+              const std::optional<int_pair_t> coord2 =
                   find_loc(between_instr.loc2, loc_dirs, new_visited);
 
               if (!coord1 || !coord2) {
@@ -479,7 +540,7 @@ int main(int argc, char **argv) {
       std::println("{}", dir);
     }
 
-    const std::optional<int_pair> result_coord =
+    const std::optional<int_pair_t> result_coord =
         find_loc("SHOVEL", dirs, std::unordered_set<std::string>{});
 
     if (!result_coord) {
