@@ -400,8 +400,32 @@ loc_dirs_map parse_dirs(Parser &parser) {
 template <typename K, typename V> using map_t = std::unordered_map<K, V>;
 
 struct matrix {
-  map_t<std::string, int> col_headers;
-  MatrixXd                matrix;
+  std::vector<std::string> col_headers;
+  MatrixXd                 matrix_data;
+  VectorXd                 vector_data;
+
+  void print() const {
+    std::println("Matrix ({}x{})", matrix_data.rows(), matrix_data.cols());
+
+    for (const auto &header : col_headers) {
+      std::print("{:>8} ", header);
+    }
+    std::println();
+
+    for (long row_i{}; row_i < matrix_data.rows(); row_i++) {
+      for (long col_i{}; col_i < matrix_data.cols(); col_i++) {
+        std::print("{:8} ", matrix_data(row_i, col_i));
+      }
+      std::println(" | {}", vector_data(row_i));
+      std::println();
+    }
+
+    // std::cout << "--- Headers --- " << std::endl;
+    // std::println("{}", col_headers);
+
+    // std::cout << "--- Matrix ---" << std::endl << matrix_data << std::endl;
+    // std::cout << "--- Vector ---" << std::endl << vector_data << std::endl;
+  }
 };
 
 using cell_value_t = std::pair<std::string, int>;
@@ -420,15 +444,17 @@ struct matrix_builder {
     }
   }
 
-  std::pair<MatrixXd, VectorXd> build() {
+  matrix build() {
     // assign the cols an index
     map_t<std::string, long> loc_indexes{};
+    std::vector<std::string> col_headers(cols.size());
     {
       std::vector<std::string> sorted_locs(cols.begin(), cols.end());
       std::ranges::sort(sorted_locs);
       long col_i{};
       for (auto loc : sorted_locs) {
         loc_indexes.emplace(loc, col_i);
+        col_headers.at(col_i) = loc;
         col_i++;
       }
     }
@@ -458,7 +484,11 @@ struct matrix_builder {
       row_i++;
     }
 
-    return {std::move(mat_A), std::move(vec_b)};
+    return matrix{
+        .col_headers = col_headers,
+        .matrix_data = std::move(mat_A),
+        .vector_data = std::move(vec_b),
+    };
   }
 };
 
@@ -578,7 +608,7 @@ void build_between_dir(
   mat_builder.add_row(values_y, 0);
 }
 
-std::pair<MatrixXd, VectorXd> loc_matrix(const loc_dirs_map &loc_dirs) {
+matrix loc_matrix(const loc_dirs_map &loc_dirs) {
   matrix_builder mat_builder{};
 
   for (auto [loc, dirs] : loc_dirs) {
@@ -614,11 +644,8 @@ int main(int argc, char **argv) {
       std::println("{}", dir);
     }
 
-    const std::pair<MatrixXd, VectorXd> mat_and_vec = loc_matrix(dirs);
-    std::cout << "--- Matrix ---" << std::endl
-              << mat_and_vec.first << std::endl;
-    std::cout << "--- Vector ---" << std::endl
-              << mat_and_vec.second << std::endl;
+    const matrix mat_and_vec = loc_matrix(dirs);
+    mat_and_vec.print();
 
     // const std::optional<int_pair_t> result_coord =
     //     find_loc("SHOVEL", dirs, std::unordered_set<std::string>{});
