@@ -404,15 +404,20 @@ struct matrix {
   MatrixXd                matrix;
 };
 
+using cell_value_t = std::pair<std::string, int>;
+using row_t        = std::pair<std::vector<cell_value_t>, int>;
+
 struct matrix_builder {
-  using cell_value_t = std::pair<std::string, int>;
-  using row_t        = std::pair<std::vector<cell_value_t>, int>;
 
   std::unordered_set<std::string>                        cols;
   std::vector<std::pair<std::vector<cell_value_t>, int>> rows;
 
   void add_row(std::vector<cell_value_t> cell_values, int row_value) {
     rows.emplace_back(cell_values, row_value);
+
+    for (const auto &cell : cell_values) {
+      cols.emplace(cell.first);
+    }
   }
 
   std::pair<MatrixXd, VectorXd> build() {
@@ -518,56 +523,111 @@ std::optional<int_pair_t> find_loc(
   return {};
 }
 
-void build_at_dir(const matrix_builder &mat_builder, const std::string &loc, const AtDir &at_dir) {
-  std::vector<std::string, int> cell_values{};
+void build_at_dir(
+    matrix_builder    &mat_builder,
+    const std::string &loc,
+    const AtDir       &at_dir
+) {
+  std::vector<cell_value_t> cell_values_x{{loc + "_x", 1}};
+  std::vector<cell_value_t> cell_values_y{{loc + "_y", 1}};
+
+  mat_builder.add_row(cell_values_x, at_dir.coord.first);
+  mat_builder.add_row(cell_values_y, at_dir.coord.second);
+}
+
+void build_from_dir(
+    matrix_builder    &mat_builder,
+    const std::string &loc,
+    const FromDir     &from_dir
+) {
+  // loc = dist + locFrom
+  // loc - locFrom = dist
+  std::vector<cell_value_t> values_x{
+      {loc + "_x", 1},
+      {from_dir.locFrom + "_x", -1},
+  };
+  std::vector<cell_value_t> values_y{
+      {loc + "_y", 1},
+      {from_dir.locFrom + "_y", -1},
+  };
+
+  mat_builder.add_row(values_x, from_dir.dist.first);
+  mat_builder.add_row(values_y, from_dir.dist.second);
+}
+
+void build_between_dir(
+    matrix_builder    &mat_builder,
+    const std::string &loc,
+    const BetweenDir  &btw_dir
+) {
+  // loc = (1/2)loc1 + (1/2)loc2
+  // loc - (1/2)loc1 - (1/2)loc2 = 0
+  // 2*loc + (-1)*loc1 + (-1)loc2 = 0
+  std::vector<cell_value_t> values_x{
+      {loc + "_x", 2},
+      {btw_dir.loc1 + "_x", -1},
+      {btw_dir.loc2 + "_x", -1},
+  };
+  std::vector<cell_value_t> values_y{
+      {loc + "_y", 2},
+      {btw_dir.loc1 + "_y", -1},
+      {btw_dir.loc2 + "_y", -1},
+  };
+
+  mat_builder.add_row(values_x, 0);
+  mat_builder.add_row(values_y, 0);
 }
 
 std::pair<MatrixXd, VectorXd> loc_matrix(const loc_dirs_map &loc_dirs) {
   matrix_builder mat_builder{};
 
   for (auto [loc, dirs] : loc_dirs) {
-    for (auto dir : dirs) {
+    for (const auto &dir : dirs) {
       dir.visit(
           overloaded{
-              [](AtDir at_dir) { return; },
-              [](FromDir from_dir) { return; },
-              [](BetweenDir between_dir) { return; },
+              [&](const AtDir &at_dir) {
+                build_at_dir(mat_builder, loc, at_dir);
+              },
+              [&](const FromDir &from_dir) {
+                build_from_dir(mat_builder, loc, from_dir);
+              },
+              [&](const BetweenDir &between_dir) {
+                build_between_dir(mat_builder, loc, between_dir);
+              },
           }
       );
     }
   }
+
+  return mat_builder.build();
 }
 
 } // namespace
 
 int main(int argc, char **argv) {
   try {
-    MatrixXd m(2, 2);
-    m(0, 0) = 3;
-    m(1, 0) = 2.5;
-    m(0, 1) = -1;
-    m(1, 1) = m(1, 0) + m(0, 1);
-    std::cout << m << std::endl;
-    if (true) {
-      return 0;
-    }
-
     Parser parser{read_input(argc, argv)};
 
     std::println("--- Instructions ---");
-    loc_dirs_map dirs = parse_dirs(parser);
+    const loc_dirs_map dirs = parse_dirs(parser);
     for (const auto &dir : dirs) {
       std::println("{}", dir);
     }
 
-    const std::optional<int_pair_t> result_coord =
-        find_loc("SHOVEL", dirs, std::unordered_set<std::string>{});
+    const std::pair<MatrixXd, VectorXd> mat_and_vec = loc_matrix(dirs);
+    std::cout << "--- Matrix ---" << std::endl
+              << mat_and_vec.first << std::endl;
+    std::cout << "--- Vector ---" << std::endl
+              << mat_and_vec.second << std::endl;
 
-    if (!result_coord) {
-      throw std::runtime_error("Could not find answer");
-    }
+    // const std::optional<int_pair_t> result_coord =
+    //     find_loc("SHOVEL", dirs, std::unordered_set<std::string>{});
 
-    std::println("Result: {}", *result_coord);
+    // if (!result_coord) {
+    //   throw std::runtime_error("Could not find answer");
+    // }
+
+    // std::println("Result: {}", *result_coord);
   } catch (std::runtime_error e) {
     std::cerr << e.what() << std::endl;
     return 1;
