@@ -518,6 +518,26 @@ std::optional<int_pair_t> find_loc(
   return {};
 }
 
+void build_at_dir(const matrix_builder &mat_builder, const std::string &loc, const AtDir &at_dir) {
+  std::vector<std::string, int> cell_values{};
+}
+
+std::pair<MatrixXd, VectorXd> loc_matrix(const loc_dirs_map &loc_dirs) {
+  matrix_builder mat_builder{};
+
+  for (auto [loc, dirs] : loc_dirs) {
+    for (auto dir : dirs) {
+      dir.visit(
+          overloaded{
+              [](AtDir at_dir) { return; },
+              [](FromDir from_dir) { return; },
+              [](BetweenDir between_dir) { return; },
+          }
+      );
+    }
+  }
+}
+
 } // namespace
 
 int main(int argc, char **argv) {
